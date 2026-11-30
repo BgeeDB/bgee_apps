@@ -1044,4 +1044,40 @@ public class RequestParametersTest extends TestAncestor {
             }
         }
     }
+
+    /**
+     * Test that the data types of stored parameters are retrieved whether they are stored
+     * as several values, joined in one value, or both, and that they all lead to the same key.
+     */
+    @Test
+    public void shouldLoadStoredDataTypesWhateverTheirFormat() throws Exception {
+        URLParameters urlParameters = new URLParameters();
+        String storageDir = BgeeProperties.getBgeeProperties().getRequestParametersStorageDirectory();
+        String expectedQuery = "data_type=RNA_SEQ&data_type=SC_RNA_SEQ&data_type=IN_SITU";
+        String expectedKey = DigestUtils.sha1Hex(expectedQuery.toLowerCase(Locale.ENGLISH));
+
+        for (String storedQuery: Arrays.asList(expectedQuery,
+                "data_type=RNA_SEQ%0D%0ASC_RNA_SEQ%0D%0AIN_SITU",
+                "data_type=RNA_SEQ%0D%0ASC_RNA_SEQ&data_type=IN_SITU",
+                "data_type=RNA_SEQ%2CSC_RNA_SEQ%2CIN_SITU",
+                "data_type=RNA_SEQ%20SC_RNA_SEQ%20IN_SITU",
+                "data_type=RNA_SEQ%0D%0AAFFYMETRIX%0D%0ASC_RNA_SEQ&data_type=EST&data_type=IN_SITU")) {
+            String storedKey = DigestUtils.sha1Hex(storedQuery.toLowerCase(Locale.ENGLISH));
+            Path storedFile = Paths.get(storageDir + storedKey);
+            Files.write(storedFile, storedQuery.getBytes(StandardCharsets.UTF_8));
+            try {
+                RequestParameters rp = new RequestParameters(new BgeeHttpServletRequest(
+                        "data=" + storedKey, "UTF-8"),
+                        urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+                assertEquals("Incorrect data types for " + storedQuery,
+                        Arrays.asList("RNA_SEQ", "SC_RNA_SEQ", "IN_SITU"),
+                        rp.getValues(urlParameters.getParamDataType()));
+                rp.getRequestURL();
+                assertEquals("Incorrect key for " + storedQuery, expectedKey, rp.getDataKey());
+            } finally {
+                Files.deleteIfExists(storedFile);
+                Files.deleteIfExists(Paths.get(storageDir + expectedKey));
+            }
+        }
+    }
 }

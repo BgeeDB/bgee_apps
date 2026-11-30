@@ -113,7 +113,7 @@ public class RequestParameters {
      * removed from Bgee. A request can still hold them, notably a request stored under
      * a data key: they are removed from the requested data types.
      *
-     * @see #removeRemovedDataTypes(URLParameters.Parameter, String[])
+     * @see #removeRemovedDataTypes(String[])
      */
     private static final Set<String> REMOVED_DATA_TYPES = Collections.unmodifiableSet(
             new HashSet<>(Arrays.asList("AFFYMETRIX", "EST")));
@@ -1049,7 +1049,7 @@ public class RequestParameters {
                 }
                 if (originalValuesFromUrl != null &&
                         parameter.equals(this.urlParametersInstance.getParamDataType())) {
-                    valuesFromUrl = this.removeRemovedDataTypes(parameter, originalValuesFromUrl);
+                    valuesFromUrl = this.removeRemovedDataTypes(originalValuesFromUrl);
                 }
 
                 if (log.isTraceEnabled()) {
@@ -1119,22 +1119,17 @@ public class RequestParameters {
      * holding both is answered with the data types still in Bgee. The stored query strings
      * are not modified: a request loaded from a data key leads to a new key.
      *
-     * @param parameter The {@code URLParameters.Parameter} defining the data types.
-     * @param values    An {@code Array} of {@code String}s that are the values of {@code parameter}
-     *                  retrieved from the request, each of them possibly holding several data types
-     *                  separated by one of the separators of {@code parameter}.
-     * @return          An {@code Array} of {@code String}s that are the values without
-     *                  the data types removed from Bgee. {@code values} itself when no data type
+     * @param values    An {@code Array} of {@code String}s that are the values of the data type
+     *                  parameter retrieved from the request. Each of them can hold several data types
+     *                  separated by commas, spaces or line breaks, notably in stored requests.
+     * @return          An {@code Array} of {@code String}s that are the data types still in Bgee,
+     *                  with one data type per value. {@code values} itself when no data type
      *                  is requested.
      * @throws PageNotFoundException    If data types are requested, all of them removed from Bgee.
      */
-    private String[] removeRemovedDataTypes(URLParameters.Parameter<?> parameter, String[] values)
-            throws PageNotFoundException {
-        log.traceEntry("{}, {}", parameter, values);
+    private String[] removeRemovedDataTypes(String[] values) throws PageNotFoundException {
+        log.traceEntry("{}", (Object) values);
 
-        String splitPattern = parameter.getSeparators().stream()
-                .map(Pattern::quote)
-                .collect(Collectors.joining("|"));
         boolean dataTypeRequested = false;
         List<String> keptValues = new ArrayList<>();
         for (String value: values) {
@@ -1142,7 +1137,7 @@ public class RequestParameters {
                 continue;
             }
             List<String> keptDataTypes = new ArrayList<>();
-            for (String dataType: value.split(splitPattern)) {
+            for (String dataType: value.split("[\\s,]+")) {
                 if (StringUtils.isBlank(dataType)) {
                     continue;
                 }
@@ -1152,7 +1147,7 @@ public class RequestParameters {
                 }
             }
             if (!keptDataTypes.isEmpty()) {
-                keptValues.add(String.join(parameter.getSeparators().get(0), keptDataTypes));
+                keptValues.addAll(keptDataTypes);
             }
         }
         if (!dataTypeRequested) {

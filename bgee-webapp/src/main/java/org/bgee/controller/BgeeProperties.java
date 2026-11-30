@@ -551,21 +551,6 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
             ExpressionCall.DEFAULT_DISTANCE_THRESHOLD; 
 
     /**
-     * A {@code String} that is the key to access to the property containing 
-     * the {@code boolean} defining whether caches stored in {@code CommandData}
-     * should be initialized on webapp startup.
-     * 
-     * @see #INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT
-     * @see #isInitializeCommandDataCachesOnStartup()
-     */
-    public final static String INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY =
-            "org.bgee.webapp.initializeCommandDataCaches";
-    /**
-     * The default {@code boolean} value for the property {@link #INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY}.
-     */
-    public final static boolean INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT = false;
-
-    /**
      * A {@code String} that is the key to access to the property containing the {@code boolean}
      * defining whether the topAnat call files missing from
      * {@link #getTopAnatResultsWritingDirectory()} should be generated on webapp startup.
@@ -820,11 +805,6 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
     private final Double geneScoreClusteringThreshold;
 
     /**
-     * @see isInitializeCommandDataCachesOnStartup()
-     */
-    private final boolean initializeCommandDataCachesOnStartup;
-
-    /**
      * @see #isGenerateTopAnatCallFilesOnStartup()
      */
     private final boolean generateTopAnatCallFilesOnStartup;
@@ -913,8 +893,6 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
                 GENE_SCORE_CLUSTERING_METHOD_KEY, GENE_SCORE_CLUSTERING_METHOD_DEFAULT);
         geneScoreClusteringThreshold = getDoubleOption(prop, SYS_PROPS, FILE_PROPS, 
                 GENE_SCORE_CLUSTERING_THRESHOLD_KEY, GENE_SCORE_CLUSTERING_THRESHOLD_DEFAULT);
-        initializeCommandDataCachesOnStartup = getBooleanOption(prop, SYS_PROPS, FILE_PROPS,
-                INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY, INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT);
         generateTopAnatCallFilesOnStartup = getBooleanOption(prop, SYS_PROPS, FILE_PROPS,
                 GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_KEY,
                 GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_DEFAULT);
@@ -1228,15 +1206,6 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
      */
     public Double getGeneScoreClusteringThreshold() {
         return geneScoreClusteringThreshold;
-    }
-
-    /**
-     * @return  A {@code boolean} defining, when {@code true}, that internal caches
-     *          used by the controller {@code CommandData} should be initialized
-     *          on webapp startup.
-     */
-    public boolean isInitializeCommandDataCachesOnStartup() {
-        return initializeCommandDataCachesOnStartup;
     }
 
     /**

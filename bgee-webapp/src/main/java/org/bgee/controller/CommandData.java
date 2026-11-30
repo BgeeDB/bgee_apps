@@ -2544,36 +2544,4 @@ public class CommandData extends CommandExpressionSupport {
         return log.traceExit(colDescr);
     }
 
-
-    public void initializeCaches(long sleepBetweenCallsInMs) throws InterruptedException {
-        log.traceEntry("{}", sleepBetweenCallsInMs);
-        log.info("Initializing CommandData caches: {}", this.prop.isInitializeCommandDataCachesOnStartup());
-
-        if (this.prop.isInitializeCommandDataCachesOnStartup()) {
-            RawDataService rawDataService = serviceFactory.getRawDataService();
-            EnumSet<DataType> dataTypes = EnumSet.allOf(DataType.class);
-
-            //First we make one call for the counts without any parameter
-            RawDataFilter filter = new RawDataFilter(null, null);
-            EnumSet<InformationType> infoTypes = EnumSet.allOf(InformationType.class);
-            RawDataLoader loader = rawDataService.loadRawDataLoader(filter);
-            this.loadRawDataCounts(loader, dataTypes, infoTypes);
-
-            //Then we make one call per species without any other parameters
-            Set<Species> allSpecies = serviceFactory.getSpeciesService().loadSpeciesByIds(null, false);
-            for (Species species: allSpecies) {
-                // Put the thread to sleep so the other threads do not starve
-                if (sleepBetweenCallsInMs > 0L) {
-                    Thread.sleep(sleepBetweenCallsInMs);
-                }
-                RawDataFilter speciesFilter = new RawDataFilter(
-                        Collections.singleton(new GeneFilter(species.getId())),
-                        null);
-                RawDataLoader loaderForSpecies = rawDataService.loadRawDataLoader(speciesFilter);
-                this.loadRawDataCounts(loaderForSpecies, dataTypes, infoTypes);
-            }
-        }
-        log.info("Initializing CommandData caches done.");
-        log.traceExit();
-    }
 }

@@ -38,17 +38,10 @@ public class BgeeServletContextListener implements ServletContextListener {
 
         FrontController frontController = new FrontController();
 
-        Runnable commandDataCacheInitializer = () -> {
-            try {
-                frontController.initializeCaches(1000L);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-        };
-        Thread commandDataInitializerThread = new Thread(commandDataCacheInitializer);
+        Thread cacheInitializerThread = new Thread(() -> frontController.initializeCaches());
 
         try {
-            commandDataInitializerThread.start();
+            cacheInitializerThread.start();
         } catch (Throwable e) {
             //Nothing much we can do here
             log.error("################ Initialization error ################");

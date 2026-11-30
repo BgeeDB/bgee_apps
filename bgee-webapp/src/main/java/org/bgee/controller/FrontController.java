@@ -421,12 +421,9 @@ public class FrontController extends HttpServlet {
         log.traceExit();
     }
 
-    public void initializeCaches(long sleepBetweenComputeMs) throws InterruptedException {
-        log.traceEntry("{}", sleepBetweenComputeMs);
+    public void initializeCaches() {
+        log.traceEntry();
 
-        CommandData commandData = this.getPartialCommandData();
-        commandData.initializeCaches(sleepBetweenComputeMs);
-        
      // --- Add condition graph cache initialization here ---
         ConditionGraphCacheService cacheManager = new ConditionGraphCacheService(serviceFactoryProvider.get());
 
@@ -464,12 +461,6 @@ public class FrontController extends HttpServlet {
         }
 
         log.traceExit();
-    }
-    public CommandData getPartialCommandData() {
-        log.traceEntry();
-        return log.traceExit(new CommandData(null, null, this.prop, null,
-                this.serviceFactoryProvider.get(),
-                null, this.cacheService, null));
     }
 
     /**

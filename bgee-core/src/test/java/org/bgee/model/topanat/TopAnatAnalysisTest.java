@@ -135,7 +135,7 @@ public class TopAnatAnalysisTest extends TestAncestor {
         when(this.serviceFactory.getGeneService()).thenReturn(geneService);
         this.topAnatService = mock(TopAnatService.class);
         when(this.topAnatService.getReadWriteLocks()).thenReturn(new ManageReadWriteLocks());
-        when(this.topAnatService.loadBackgroundGeneIds(SPECIES_ID, Background.PROTEIN_CODING))
+        when(this.topAnatService.loadBackgroundGeneIds(SPECIES_ID, Background.OBSERVED))
                 .thenReturn(List.of("G1", "G3"));
     }
 
@@ -159,7 +159,7 @@ public class TopAnatAnalysisTest extends TestAncestor {
         assertEquals("Incorrect calls read by R", List.of("GENE_ID\tCONDITION_ID",
                 "G1\tUBERON:0000061", "G1\tUBERON:0000062", "G2\tUBERON:0000061",
                 "G3\tUBERON:0000955"), readCalls);
-        assertEquals("Incorrect background read by R, the protein coding genes by default",
+        assertEquals("Incorrect background read by R, the observed genes by default",
                 List.of("GENE_ID", "G1", "G3"), readBackground);
         //The files read by R are deleted once read, the results moved to their final path
         assertFalse("The calls read by R should be deleted",
@@ -183,7 +183,7 @@ public class TopAnatAnalysisTest extends TestAncestor {
         assertTrue("The script should download the calls of the release",
                 script.contains("bgee <- Bgee$new(species = '6239', release = '16.0')"));
         assertTrue("The script should use the background of the analysis",
-                script.contains("background <- 'protein_coding'"));
+                script.contains("background <- 'observed'"));
         assertTrue("The parameters should tell the release",
                 Files.readAllLines(Paths.get(analysis.getParamsOutputFilePath(false)))
                 .contains("Bgee version:\t16.0"));

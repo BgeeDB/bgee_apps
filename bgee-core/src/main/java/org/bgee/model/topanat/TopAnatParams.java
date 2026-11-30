@@ -55,10 +55,10 @@ public class TopAnatParams {
 
     /**
      * A {@code Background} that is the default background when running a {@code TopAnatAnalysis}
-     * with no background gene IDs submitted: the protein coding genes, random lists of protein
-     * coding genes finding no enriched condition with it.
+     * with no background gene IDs submitted: the genes with at least one observation, that is
+     * every gene with a call.
      */
-    private final static Background BACKGROUND_DEFAULT = Background.PROTEIN_CODING;
+    private final static Background BACKGROUND_DEFAULT = Background.OBSERVED;
 
     /**
      * A {@code int} that is the default node size

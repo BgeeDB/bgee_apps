@@ -97,12 +97,12 @@ public class TopAnatParamsTest extends TestAncestor {
      * Test the default values of the subset of the generated call files and of the background.
      */
     @Test
-    public void shouldDefaultToPropagatedCallsAndProteinCodingGenes() throws MissingParameterException {
+    public void shouldDefaultToPropagatedCallsAndObservedGenes() throws MissingParameterException {
         TopAnatParams params = new TopAnatParams.Builder(Set.of("G1"), 999,
                 SummaryCallType.ExpressionSummary.EXPRESSED).build();
         assertEquals(CallFileType.PROPAGATED, params.getCallFileType());
         assertEquals(EnumSet.allOf(DataType.class), params.getDataTypeCombination());
-        assertEquals(Background.PROTEIN_CODING, params.getBackground());
+        assertEquals(Background.OBSERVED, params.getBackground());
         //Another background is another analysis
         assertNotEquals(params.getKey(), new TopAnatParams.Builder(Set.of("G1"), 999,
                 SummaryCallType.ExpressionSummary.EXPRESSED).background(Background.POLY_A).build()

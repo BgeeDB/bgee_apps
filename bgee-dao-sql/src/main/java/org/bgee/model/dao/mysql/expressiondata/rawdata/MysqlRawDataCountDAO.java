@@ -3,6 +3,7 @@ package org.bgee.model.dao.mysql.expressiondata.rawdata;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Set;
@@ -37,6 +38,8 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
     }
 
     private static final Logger log = LogManager.getLogger(MysqlRawDataCountDAO.class.getName());
+
+    private static final String STORED_COUNT_TABLE_NAME = "rawDataCount";
 
     @Override
     public RawDataCountContainerTO getInSituCount(Collection<DAORawDataFilter> rawDataFilters,
@@ -324,6 +327,48 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
                         to.getInsituAssayConditionCount()));
             }
             return log.traceExit(to);
+        } catch (SQLException e) {
+            throw log.throwing(new DAOException(e));
+        }
+    }
+
+    @Override
+    public RawDataCountContainerTO getStoredCount(DAODataType dataType, Integer speciesId)
+            throws IllegalArgumentException, DAOException {
+        log.traceEntry("{}, {}", dataType, speciesId);
+        if (dataType == null) {
+            throw log.throwing(new IllegalArgumentException("A data type must be provided"));
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("SELECT experimentCount AS ").append(RawDataCountDAO.Attribute.EXP_COUNT.getTOFieldName())
+          .append(", callCount AS ").append(RawDataCountDAO.Attribute.CALLS_COUNT.getTOFieldName())
+          .append(", assayCount AS ");
+        if (DAODataType.IN_SITU.equals(dataType)) {
+            //There is no library for in situ data
+            sb.append(RawDataCountDAO.Attribute.INSITU_ASSAY_COND_COUNT.getTOFieldName());
+        } else {
+            sb.append(RawDataCountDAO.Attribute.ASSAY_COUNT.getTOFieldName())
+              .append(", libraryCount AS ")
+              .append(RawDataCountDAO.Attribute.RNA_SEQ_LIBRARY_COUNT.getTOFieldName());
+        }
+        sb.append(" FROM ").append(STORED_COUNT_TABLE_NAME)
+          .append(" WHERE dataType = ? AND speciesId ").append(speciesId == null? "IS NULL": "= ?");
+
+        try {
+            BgeePreparedStatement stmt = this.getManager().getConnection().prepareStatement(sb.toString());
+            stmt.setEnumDAOField(1, dataType);
+            if (speciesId != null) {
+                stmt.setInt(2, speciesId);
+            }
+            List<RawDataCountContainerTO> tos = new MySQLRawDataCountContainerTOResultSet(stmt).getAllTOs();
+            if (tos.size() != 1) {
+                throw log.throwing(new DAOException(tos.size() + " rows instead of 1 in table "
+                        + STORED_COUNT_TABLE_NAME + " for data type " + dataType.getStringRepresentation()
+                        + " and " + (speciesId == null? "all species": "species " + speciesId)
+                        + ", the pipeline step insertRawDataCount must be run"));
+            }
+            return log.traceExit(tos.get(0));
         } catch (SQLException e) {
             throw log.throwing(new DAOException(e));
         }

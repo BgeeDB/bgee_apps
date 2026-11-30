@@ -771,15 +771,22 @@ public class RawDataLoader extends CommonService {
                     withCall? 0L: null));
         }
 
-        RawDataCountContainerTO countTO = rawDataCountDAO.getRnaSeqCount(
-                this.getRawDataProcessedFilter().getDaoFilters(),
-                isSingleCell, withExperiment, withAssay, withAssay, withCall);
+        //If the counts should be stored but are missing, getStoredCount throws an exception,
+        //they are not computed instead
+        RawDataCountContainerTO countTO = this.isCountStored()?
+                rawDataCountDAO.getStoredCount(
+                        isSingleCell? DAODataType.SC_RNA_SEQ: DAODataType.RNA_SEQ,
+                        this.getStoredCountSpeciesId()):
+                rawDataCountDAO.getRnaSeqCount(
+                        this.getRawDataProcessedFilter().getDaoFilters(),
+                        isSingleCell, withExperiment, withAssay, withAssay, withCall);
 
+        //All the counts are always available in the stored counts, we return only the requested ones
         return log.traceExit(new RnaSeqCountContainer(
-                countTO.getExperimentCount(),
-                countTO.getRnaSeqLibraryCount(),
-                countTO.getAssayCount(),
-                countTO.getCallCount()));
+                withExperiment? countTO.getExperimentCount(): null,
+                withAssay? countTO.getRnaSeqLibraryCount(): null,
+                withAssay? countTO.getAssayCount(): null,
+                withCall? countTO.getCallCount(): null));
     }
 
 //*****************************************************************************************
@@ -1007,19 +1014,66 @@ public class RawDataLoader extends CommonService {
                     withCall? 0L: null));
         }
 
-        RawDataCountContainerTO countTO = rawDataCountDAO.getInSituCount(
-                this.getRawDataProcessedFilter().getDaoFilters(),
-                withExperiment, false, withAssay, withCall);
+        //If the counts should be stored but are missing, getStoredCount throws an exception,
+        //they are not computed instead
+        RawDataCountContainerTO countTO = this.isCountStored()?
+                rawDataCountDAO.getStoredCount(DAODataType.IN_SITU, this.getStoredCountSpeciesId()):
+                rawDataCountDAO.getInSituCount(
+                        this.getRawDataProcessedFilter().getDaoFilters(),
+                        withExperiment, false, withAssay, withCall);
 
+        //All the counts are always available in the stored counts, we return only the requested ones
         return log.traceExit(new InSituCountContainer(
-                countTO.getExperimentCount(),
-                countTO.getInsituAssayConditionCount(),
-                countTO.getCallCount()));
+                withExperiment? countTO.getExperimentCount(): null,
+                withAssay? countTO.getInsituAssayConditionCount(): null,
+                withCall? countTO.getCallCount(): null));
     }
 
 //*****************************************************************************************
 //                       METHODS NECESSARY FOR ALL DATA TYPES
 //*****************************************************************************************
+
+    /**
+     * Determine whether the counts requested are stored in the data source. Counts are stored
+     * for each species and over all species, so it is the case only if there is no filtering,
+     * or if the only filtering is on one species. This method only checks the filtering,
+     * it does not check that the counts are indeed present in the data source.
+     *
+     * @return  A {@code boolean} that is {@code true} if the counts must be retrieved from
+     *          the stored counts, {@code false} if they must be computed to take into account
+     *          the filtering.
+     */
+    private boolean isCountStored() {
+        log.traceEntry();
+
+        Set<DAORawDataFilter> daoFilters = this.getRawDataProcessedFilter().getDaoFilters();
+        if (daoFilters.isEmpty()) {
+            return log.traceExit(true);
+        }
+        DAORawDataFilter daoFilter = daoFilters.iterator().next();
+        return log.traceExit(daoFilters.size() == 1 && daoFilter.getSpeciesIds().size() == 1 &&
+                //We use equals so that any other filtering, even added in the future,
+                //prevents the use of the stored counts
+                daoFilter.equals(new DAORawDataFilter(daoFilter.getSpeciesIds(),
+                        null, null, null, null)));
+    }
+    /**
+     * @return  An {@code Integer} that is the ID of the species to retrieve the stored counts for,
+     *          {@code null} to retrieve the counts over all species.
+     * @throws IllegalStateException    If the counts requested are not stored
+     *                                  (see {@link #isCountStored()}).
+     */
+    private Integer getStoredCountSpeciesId() throws IllegalStateException {
+        log.traceEntry();
+
+        if (!this.isCountStored()) {
+            throw log.throwing(new IllegalStateException(
+                    "The counts are not stored for the requested filtering"));
+        }
+        return log.traceExit(this.getRawDataProcessedFilter().getDaoFilters().stream()
+                .flatMap(f -> f.getSpeciesIds().stream())
+                .findFirst().orElse(null));
+    }
 
     private RawDataPostFilter loadConditionPostFilter(Function<
             Collection<RawDataConditionDAO.Attribute>, RawDataConditionTOResultSet> condRequest,

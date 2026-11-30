@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -314,6 +315,20 @@ public class CommandTopAnatTest extends TestAncestor {
                 () -> this.topAnatCommand(List.of("ID1", "ID2"), List.of("ID1", "ID2", "ID3"))
                 .loadTopAnatParams());
     }
+
+    /**
+     * Test that {@link CommandTopAnat#loadTopAnatParams()} requests analyses without
+     * decorrelation, whatever the decorrelation type requested.
+     */
+    @Test
+    public void shouldRunWithoutDecorrelation() throws Exception {
+        for (DecorrelationType decorrelationType: EnumSet.allOf(DecorrelationType.class)) {
+            assertEquals("No decorrelation should be run: " + decorrelationType,
+                    DecorrelationType.NONE,
+                    this.topAnatCommand(List.of("ID1", "ID2"), null, decorrelationType)
+                    .loadTopAnatParams().get(0).getDecorrelationType());
+        }
+    }
     /**
      * @param fgGeneIds The IDs of the genes of interest submitted.
      * @param bgGeneIds The background gene IDs submitted, {@code null} for none.
@@ -322,6 +337,18 @@ public class CommandTopAnatTest extends TestAncestor {
      */
     private CommandTopAnat topAnatCommand(List<String> fgGeneIds, List<String> bgGeneIds)
             throws Exception {
+        return this.topAnatCommand(fgGeneIds, bgGeneIds, null);
+    }
+    /**
+     * @param fgGeneIds         The IDs of the genes of interest submitted.
+     * @param bgGeneIds         The background gene IDs submitted, {@code null} for none.
+     * @param decorrelationType The {@code DecorrelationType} requested, {@code null} for none.
+     * @return                  A {@code CommandTopAnat} processing a request submitting them,
+     *                          with no other parameter, all the genes belonging to the human
+     *                          species.
+     */
+    private CommandTopAnat topAnatCommand(List<String> fgGeneIds, List<String> bgGeneIds,
+            DecorrelationType decorrelationType) throws Exception {
         Species species = new Species(9606, "human", "", "Homo", "sapiens", "genome9606",
                 "assembly9606", new Source(1), null, null, null, null, null);
         ServiceFactory serviceFactory = mock(ServiceFactory.class);
@@ -345,6 +372,10 @@ public class CommandTopAnatTest extends TestAncestor {
         params.addValues(params.getUrlParametersInstance().getParamForegroundList(), fgGeneIds);
         if (bgGeneIds != null) {
             params.addValues(params.getUrlParametersInstance().getParamBackgroundList(), bgGeneIds);
+        }
+        if (decorrelationType != null) {
+            params.addValue(params.getUrlParametersInstance().getParamDecorrelationType(),
+                    decorrelationType.getStringRepresentation());
         }
         return new CommandTopAnat(mock(HttpServletResponse.class), params,
                 mock(BgeeProperties.class), mock(ViewFactory.class), serviceFactory,

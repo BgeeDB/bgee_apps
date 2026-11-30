@@ -1018,8 +1018,6 @@ public class CommandTopAnat extends CommandParent {
             devStageIds = new HashSet<>(subDevStages);
         }
 
-        final String subDecorrType = this.requestParameters.getDecorrelationType();
-        
         final Integer subNodeSize = this.requestParameters.getNodeSize(); 
         if (subNodeSize != null && subNodeSize <= 0) {
             throw log.throwing(new InvalidRequestException("A node size must be positive"));
@@ -1111,11 +1109,8 @@ public class CommandTopAnat extends CommandParent {
                 } else {
                     builder.devStageId(devStageId);
                 }
-                //No decorrelation type requested: the default one of TopAnatParams
-                if (subDecorrType != null &&
-                        BgeeEnum.isInEnum(DecorrelationType.class, subDecorrType)) {
-                    builder.decorrelationType(DecorrelationType.convertToDecorrelationType(subDecorrType));
-                }
+                //No decorrelation, whatever the decorrelation type requested
+                builder.decorrelationType(DecorrelationType.NONE);
                 builder.nodeSize(subNodeSize);
                 builder.numberOfSignificantNode(subNbNodes);
                 builder.fdrThreshold(subFdrThr);

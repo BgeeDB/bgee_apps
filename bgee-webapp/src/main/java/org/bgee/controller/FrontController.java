@@ -274,9 +274,6 @@ public class FrontController extends HttpServlet {
                 controller = new CommandGene(response, requestParameters, this.prop, factory,
                         serviceFactory, cacheService);
 
-            } else if (requestParameters.isAExprComparisonPageCategory()){
-                controller = new CommandExpressionComparison(response, requestParameters, this.prop, factory, serviceFactory);
-
             } else if (requestParameters.isADataPageCategory()){
                 controller = new CommandData(response, requestParameters, this.prop, factory, serviceFactory,
                         this.jobService, this.cacheService, user);

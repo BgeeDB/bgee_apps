@@ -14,8 +14,8 @@ import org.apache.logging.log4j.Logger;
 import org.bgee.model.dao.api.TOComparator;
 import org.bgee.model.dao.api.exception.DAOException;
 import org.bgee.model.dao.api.gene.GeneOntologyDAO.GOTermTO;
-import org.bgee.model.dao.api.ontologycommon.RelationDAO.RelationTO;
 import org.bgee.pipeline.TestAncestor;
+import org.bgee.pipeline.ontologycommon.OntologyUtils.PipelineRelationTO;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.obolibrary.oboformat.parser.OBOFormatParserException;
@@ -102,21 +102,20 @@ public class InsertGOTest extends TestAncestor {
         
         //generate the expected Sets of RelationTOs to verify the calls 
         //made to the DAO
-        Set<RelationTO> expectedRelationTOs = new HashSet<RelationTO>();
-        expectedRelationTOs.add(new RelationTO("GO:6", "GO:1"));
-        expectedRelationTOs.add(new RelationTO("GO:6", "GO:5"));
-        expectedRelationTOs.add(new RelationTO("GO:6", "GO:4"));
-        expectedRelationTOs.add(new RelationTO("GO:6", "GO:3"));
+        Set<PipelineRelationTO<String>> expectedRelationTOs = new HashSet<>();
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:6", "GO:1"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:6", "GO:5"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:6", "GO:4"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:6", "GO:3"));
         
-        expectedRelationTOs.add(new RelationTO("GO:5", "GO:4"));
-        expectedRelationTOs.add(new RelationTO("GO:5", "GO:3"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:5", "GO:4"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:5", "GO:3"));
         
-        expectedRelationTOs.add(new RelationTO("GO:4", "GO:3"));
+        expectedRelationTOs.add(new PipelineRelationTO<>("GO:4", "GO:3"));
         
         ArgumentCaptor<Set> relationTOsArg = ArgumentCaptor.forClass(Set.class);
         verify(mockManager.mockRelationDAO).insertGeneOntologyRelations(relationTOsArg.capture());
-        //RelationTO is not an EntityTO, and implements hashCode and equals, 
-        //so we can directly use assertEquals
+        //PipelineRelationTO implements hashCode and equals, so we can directly use assertEquals
         assertEquals("Incorrect RelationTOs generated", expectedRelationTOs, 
                 relationTOsArg.getValue());
     }

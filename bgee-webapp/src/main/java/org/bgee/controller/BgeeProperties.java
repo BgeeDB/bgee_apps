@@ -551,19 +551,27 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
             ExpressionCall.DEFAULT_DISTANCE_THRESHOLD; 
 
     /**
-     * A {@code String} that is the key to access to the property containing 
-     * the {@code boolean} defining whether caches stored in {@code CommandData}
-     * should be initialized on webapp startup.
-     * 
-     * @see #INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT
-     * @see #isInitializeCommandDataCachesOnStartup()
+     * A {@code String} that is the key to access to the property containing the {@code boolean}
+     * defining whether the topAnat call files missing from
+     * {@link #getTopAnatResultsWritingDirectory()} should be generated on webapp startup.
+     * <p>
+     * Generating them means propagating the expression calls of every gene of every species,
+     * which takes a long time and loads the database: the files are produced by the pipeline
+     * and copied there. A deployment can set this property to {@code true} for the webapp
+     * to fill a gap, by generating the files of the species missing them, one gene batch
+     * at a time.
+     *
+     * @see #GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_DEFAULT
+     * @see #isGenerateTopAnatCallFilesOnStartup()
      */
-    public final static String INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY =
-            "org.bgee.webapp.initializeCommandDataCaches";
+    public final static String GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_KEY =
+            "org.bgee.webapp.generateTopAnatCallFiles";
     /**
-     * The default {@code boolean} value for the property {@link #INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY}.
+     * The default {@code boolean} value for the property
+     * {@link #GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_KEY}. {@code false}: the files come from
+     * the pipeline, the webapp only generates them when requested.
      */
-    public final static boolean INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT = false;
+    public final static boolean GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_DEFAULT = false;
 
     /**
      * @return  An instance of {@code BgeeProperties} with values based on the System properties
@@ -797,9 +805,9 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
     private final Double geneScoreClusteringThreshold;
 
     /**
-     * @see isInitializeCommandDataCachesOnStartup()
+     * @see #isGenerateTopAnatCallFilesOnStartup()
      */
-    private final boolean initializeCommandDataCachesOnStartup;
+    private final boolean generateTopAnatCallFilesOnStartup;
 
     /**
      * Private constructor, can be only called through the use of one of the
@@ -885,8 +893,9 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
                 GENE_SCORE_CLUSTERING_METHOD_KEY, GENE_SCORE_CLUSTERING_METHOD_DEFAULT);
         geneScoreClusteringThreshold = getDoubleOption(prop, SYS_PROPS, FILE_PROPS, 
                 GENE_SCORE_CLUSTERING_THRESHOLD_KEY, GENE_SCORE_CLUSTERING_THRESHOLD_DEFAULT);
-        initializeCommandDataCachesOnStartup = getBooleanOption(prop, SYS_PROPS, FILE_PROPS,
-                INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_KEY, INITIALIZE_COMMANDDATA_CACHES_ON_STARTUP_DEFAULT);
+        generateTopAnatCallFilesOnStartup = getBooleanOption(prop, SYS_PROPS, FILE_PROPS,
+                GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_KEY,
+                GENERATE_TOPANAT_CALL_FILES_ON_STARTUP_DEFAULT);
         log.debug("Initialization done.");
         log.traceExit();
     }
@@ -1200,11 +1209,12 @@ public class BgeeProperties extends org.bgee.model.BgeeProperties
     }
 
     /**
-     * @return  A {@code boolean} defining, when {@code true}, that internal caches
-     *          used by the controller {@code CommandData} should be initialized
-     *          on webapp startup.
+     * @return  A {@code boolean} defining, when {@code true}, that the topAnat call files
+     *          missing from {@link #getTopAnatResultsWritingDirectory()} should be generated
+     *          on webapp startup. When {@code false}, they are left absent, and the topAnat
+     *          analyses of their species fail.
      */
-    public boolean isInitializeCommandDataCachesOnStartup() {
-        return initializeCommandDataCachesOnStartup;
+    public boolean isGenerateTopAnatCallFilesOnStartup() {
+        return generateTopAnatCallFilesOnStartup;
     }
 }

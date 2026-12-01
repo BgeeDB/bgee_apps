@@ -5,6 +5,8 @@ import java.util.Collection;
 import org.bgee.model.dao.api.DAO;
 import org.bgee.model.dao.api.DAOResultSet;
 import org.bgee.model.dao.api.TransferObject;
+import org.bgee.model.dao.api.exception.DAOException;
+import org.bgee.model.dao.api.expressiondata.DAODataType;
 
 public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
 
@@ -38,33 +40,6 @@ public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
             return this.fieldName;
         }
     }
-
-    /**
-     * Retrieve affymetrix count of experiment, assay and calls based on a {@code Collection} of 
-     * {@code DAORawDataFilter}. 
-     *
-     * @param rawDataFilters    A {@code Collection} of {@code DAORawDataFilter} used to filter
-     *                          affymetrix data for which count are queried.
-     * @param experimentCount   A boolean defining rather experiment count has to be retrieved.
-     * @param assayCount        A boolean defining rather assay count has to be retrieved
-     * @param callCount         A boolean defining rather calls count has to be retrieved
-     * @return                  A {@code RawDataConditionTO} containing requested counts.
-     */
-    public RawDataCountContainerTO getAffymetrixCount(Collection<DAORawDataFilter> rawDataFilters,
-            boolean experimentCount, boolean assayCount, boolean callCount);
-
-    /**
-     * Retrieve EST count of assay and calls based on a {@code Collection} of 
-     * {@code DAORawDataFilter}. 
-     *
-     * @param rawDataFilters    A {@code Collection} of {@code DAORawDataFilter} used to filter
-     *                          EST data for which count are queried.
-     * @param assayCount        A boolean defining rather assay count has to be retrieved
-     * @param callCount         A boolean defining rather calls count has to be retrieved
-     * @return                  A {@code RawDataConditionTO} containing requested counts.
-     */
-    public RawDataCountContainerTO getESTCount(Collection<DAORawDataFilter> rawDataFilters,
-            boolean assayCount, boolean callCount);
 
     /**
      * Retrieve insitu count of experiment, assay and calls based on a {@code Collection} of 
@@ -110,6 +85,28 @@ public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
             boolean assayCount, boolean callCount);
 
     /**
+     * Retrieve the counts of raw data stored in the data source for a data type, either in one species,
+     * or over all species. They are equal to the counts computed by {@link #getInSituCount(Collection,
+     * boolean, boolean, boolean, boolean)} and {@link #getRnaSeqCount(Collection, Boolean, boolean,
+     * boolean, boolean, boolean)} when no other filtering is requested, but are retrieved immediately.
+     *
+     * @param dataType  A {@code DAODataType} that is the data type to retrieve the counts for.
+     *                  {@code RNA_SEQ} corresponds to bulk RNA-Seq only.
+     * @param speciesId An {@code Integer} that is the ID of the species to retrieve the counts for.
+     *                  If {@code null}, the counts over all species are retrieved.
+     * @return          A {@code RawDataCountContainerTO} containing all the counts available
+     *                  for {@code dataType}. For in situ data, the assay count is returned by
+     *                  {@link RawDataCountContainerTO#getInsituAssayConditionCount()}.
+     * @throws IllegalArgumentException If {@code dataType} is {@code null}.
+     * @throws DAOException             If an error occurred while accessing the data source,
+     *                                  or if there is not exactly one set of counts stored for
+     *                                  {@code dataType} and {@code speciesId}. Counts of 0 are stored
+     *                                  when there is no data, so missing counts are always an error.
+     */
+    public RawDataCountContainerTO getStoredCount(DAODataType dataType, Integer speciesId)
+            throws IllegalArgumentException, DAOException;
+
+    /**
      * {@code DAOResultSet} specifics to {@code RawDataCountContainerTO}s
      * 
      * @author Julien Wollbrett
@@ -133,17 +130,17 @@ public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
         private final Integer experimentCount;
         //For RNA-Seq, corresponds to AnnotatedSample
         private final Integer assayCount;
-        private final Integer callCount;
+        private final Long callCount;
         private final Integer rnaSeqLibraryCount;
         private final Integer insituAssayConditionCount;
         
         public RawDataCountContainerTO(Integer experimentCount, Integer assayCount,
-                Integer callCount) {
+                Long callCount) {
             this(experimentCount, assayCount, callCount, null, null);
         }
 
         public RawDataCountContainerTO(Integer experimentCount, Integer assayCount,
-                Integer callCount, Integer rnaSeqLibraryCount,
+                Long callCount, Integer rnaSeqLibraryCount,
                 Integer insituAssayConditionCount) {
             this.experimentCount = experimentCount;
             this.assayCount = assayCount;
@@ -158,12 +155,12 @@ public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
         public Integer getAssayCount() {
             return assayCount;
         }
-        public Integer getCallCount() {
+        public Long getCallCount() {
             return callCount;
         }
         /**
          * An {@code Integer} corresponding to insitu assay with unique condtion count. Not null only for {link RawDataCountDAO#getInSituCount}
-         * when the boolean assaConditionCount is true.
+         * when the boolean assaConditionCount is true, and for {link RawDataCountDAO#getStoredCount} when in situ data are requested.
          * @return
          */
         public Integer getInsituAssayConditionCount() {
@@ -171,7 +168,7 @@ public interface RawDataCountDAO extends DAO<RawDataCountDAO.Attribute> {
         }
         /**
          * An {@code Integer} corresponding to RNA-Seq library count. Not null only for {link RawDataCountDAO#getRnaSeqCount}
-         * when the boolean libraryCount is true.
+         * when the boolean libraryCount is true, and for {link RawDataCountDAO#getStoredCount} when RNA-Seq data are requested.
          * @return
          */
         public Integer getRnaSeqLibraryCount() {

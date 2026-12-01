@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
@@ -14,6 +15,8 @@ import org.bgee.model.dao.api.exception.DAOException;
 import org.bgee.model.dao.api.keyword.KeywordDAO;
 import org.bgee.model.dao.api.keyword.KeywordDAO.EntityToKeywordTO;
 import org.bgee.model.dao.api.keyword.KeywordDAO.KeywordTOResultSet;
+import org.bgee.model.dao.api.source.SourceDAO.SourceTO;
+import org.bgee.model.dao.api.source.SourceDAO.SourceTOResultSet;
 import org.bgee.model.dao.api.species.SpeciesDAO.SpeciesTO;
 import org.bgee.model.dao.api.species.TaxonDAO.TaxonTO;
 import org.bgee.model.dao.mysql.keyword.MySQLKeywordDAO.MySQLKeywordTOResultSet;
@@ -106,6 +109,15 @@ public class InsertTaxaTest extends TestAncestor {
                 new KeywordDAO.KeywordTO(3, "speC 2")), 
                 MySQLKeywordTOResultSet.class);
         when(mockManager.mockKeywordDAO.getKeywords(expectedKeywords)).thenReturn(mockRs);
+        //data sources of the genomes, used to generate the links to the genome assemblies
+        SourceTOResultSet mockSourceRs = mock(SourceTOResultSet.class);
+        when(mockSourceRs.getAllTOs()).thenReturn(Arrays.asList(
+                new SourceTO(2, "Ensembl", null, null, null, null, "http://ensembl/",
+                        null, null, null, null, null),
+                new SourceTO(24, "Ensembl Metazoa", null, null, null, null, "http://metazoa/",
+                        null, null, null, null, null)));
+        when(mockManager.mockSourceDAO.getDataSourceByIds(new HashSet<>(Arrays.asList(2, 24)), null))
+        .thenReturn(mockSourceRs);
         
         InsertTaxa insert = new InsertTaxa(mockManager);
         insert.insertSpeciesAndTaxa(this.getClass().getResource(SPECIESFILE).getFile(), 
@@ -117,13 +129,13 @@ public class InsertTaxaTest extends TestAncestor {
         Set<SpeciesTO> expectedSpeciesTOs = new HashSet<SpeciesTO>();
         expectedSpeciesTOs.add(
                 new SpeciesTO(8, "my common nameA", "my genusA", "my speciesA", 2, 16, 
-                        "file/pathA", "versionA", "assemblyXRefA", 2, null));
+                        "file/pathA", "versionA", "http://ensembl/my genusA_my speciesA", 2, null, null));
         expectedSpeciesTOs.add(
                 new SpeciesTO(13, "my common nameB", "my genusB", "my speciesB", 1, 12, 
-                        "file/pathB", "versionB", "assemblyXRefB", 24, 20));
+                        "file/pathB", "versionB", "http://metazoa/my genusB_my speciesB", 24, 20, null));
         expectedSpeciesTOs.add(
                 new SpeciesTO(15, "", "my genusC", "my speciesC", 3, 14, 
-                        "file/pathC", "versionC", "assemblyXRefC", 2, null));
+                        "file/pathC", "versionC", "http://ensembl/my genusC_my speciesC", 2, null, null));
         ArgumentCaptor<Set> speciesTOsArg = ArgumentCaptor.forClass(Set.class);
         verify(mockManager.mockSpeciesDAO).insertSpecies(speciesTOsArg.capture());
         if (!this.areSpeciesTOCollectionsEqual(
@@ -205,6 +217,7 @@ public class InsertTaxaTest extends TestAncestor {
                         s1.getDescription() != null && s1.getDescription().equals(s2.getDescription())) && 
                     (s1.getGenomeFilePath() == null && s2.getGenomeFilePath() == null || 
                         s1.getGenomeFilePath() != null && s1.getGenomeFilePath().equals(s2.getGenomeFilePath())) && 
+                    Objects.equals(s1.getGenomeAssemblyXRef(), s2.getGenomeAssemblyXRef()) && 
                     (s1.getGenomeSpeciesId() == null && s2.getGenomeSpeciesId() == null || 
                         s1.getGenomeSpeciesId() != null && s1.getGenomeSpeciesId().equals(s2.getGenomeSpeciesId())) ) {
                     found = true;   

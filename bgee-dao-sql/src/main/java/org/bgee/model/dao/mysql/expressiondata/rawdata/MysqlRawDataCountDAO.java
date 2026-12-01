@@ -3,6 +3,7 @@ package org.bgee.model.dao.mysql.expressiondata.rawdata;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Set;
@@ -14,10 +15,8 @@ import org.bgee.model.dao.api.expressiondata.DAODataType;
 import org.bgee.model.dao.api.expressiondata.rawdata.DAOProcessedRawDataFilter;
 import org.bgee.model.dao.api.expressiondata.rawdata.DAORawDataFilter;
 import org.bgee.model.dao.api.expressiondata.rawdata.RawDataCountDAO;
-import org.bgee.model.dao.api.expressiondata.rawdata.est.ESTDAO;
 import org.bgee.model.dao.api.expressiondata.rawdata.insitu.InSituEvidenceDAO;
 import org.bgee.model.dao.api.expressiondata.rawdata.insitu.InSituSpotDAO;
-import org.bgee.model.dao.api.expressiondata.rawdata.microarray.AffymetrixChipDAO;
 import org.bgee.model.dao.api.expressiondata.rawdata.rnaseq.RNASeqLibraryAnnotatedSampleDAO;
 import org.bgee.model.dao.api.expressiondata.rawdata.rnaseq.RNASeqLibraryDAO;
 import org.bgee.model.dao.api.expressiondata.rawdata.rnaseq.RNASeqResultAnnotatedSampleDAO;
@@ -25,12 +24,8 @@ import org.bgee.model.dao.mysql.connector.BgeePreparedStatement;
 import org.bgee.model.dao.mysql.connector.MySQLDAOManager;
 import org.bgee.model.dao.mysql.connector.MySQLDAOResultSet;
 import org.bgee.model.dao.mysql.exception.UnrecognizedColumnException;
-import org.bgee.model.dao.mysql.expressiondata.rawdata.est.MySQLESTDAO;
-import org.bgee.model.dao.mysql.expressiondata.rawdata.est.MySQLESTLibraryDAO;
 import org.bgee.model.dao.mysql.expressiondata.rawdata.insitu.MySQLInSituEvidenceDAO;
 import org.bgee.model.dao.mysql.expressiondata.rawdata.insitu.MySQLInSituSpotDAO;
-import org.bgee.model.dao.mysql.expressiondata.rawdata.microarray.MySQLAffymetrixChipDAO;
-import org.bgee.model.dao.mysql.expressiondata.rawdata.microarray.MySQLAffymetrixProbesetDAO;
 import org.bgee.model.dao.mysql.expressiondata.rawdata.rnaseq.MySQLRNASeqLibraryAnnotatedSampleDAO;
 import org.bgee.model.dao.mysql.expressiondata.rawdata.rnaseq.MySQLRNASeqLibraryDAO;
 import org.bgee.model.dao.mysql.expressiondata.rawdata.rnaseq.MySQLRNASeqResultAnnotatedSampleDAO;
@@ -44,242 +39,7 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
 
     private static final Logger log = LogManager.getLogger(MysqlRawDataCountDAO.class.getName());
 
-    @Override
-    public RawDataCountContainerTO getAffymetrixCount(Collection<DAORawDataFilter> rawDataFilters,
-            boolean experimentCount, boolean assayCount, boolean callCount) {
-        log.traceEntry("{}, {},{}, {}", rawDataFilters, experimentCount, assayCount, callCount);
-        if (!experimentCount && !assayCount && !callCount) {
-            throw log.throwing(new IllegalArgumentException("experimentCount, assayCount and"
-                    + " callsCount can not be all false at the same time"));
-        }
-        //If callsCount is requested along with other count, we separate that in two queries
-        //for faster results
-        boolean newCallCount = callCount;
-        RawDataCountContainerTO callCountTO = null;
-        if (callCount && (experimentCount || assayCount)) {
-            callCountTO = this.getAffymetrixCount(rawDataFilters, false, false, true);
-            newCallCount = false;
-        }
-        DAOProcessedRawDataFilter<Integer> processedRawDataFilters =
-                new DAOProcessedRawDataFilter<>(rawDataFilters);
-        if (newCallCount) {
-            final MySQLAffymetrixChipDAO assayDAO = new MySQLAffymetrixChipDAO(this.getManager());
-            processedRawDataFilters = this.processFilterForCallTableAssayIds(
-                    processedRawDataFilters,
-                    (s) -> assayDAO.getAffymetrixChips(s, null, null,
-                                   Set.of(AffymetrixChipDAO.Attribute.BGEE_AFFYMETRIX_CHIP_ID))
-                           .stream()
-                           .map(to -> to.getId())
-                        .  collect(Collectors.toSet()),
-                    Integer.class, DAODataType.AFFYMETRIX, null);
-            //Means there is no result
-            if (processedRawDataFilters == null) {
-                return log.traceExit(new RawDataCountContainerTO(
-                        experimentCount? 0: null,
-                        assayCount? 0: null,
-                        newCallCount? 0: null,
-                        null,
-                        null));
-            }
-        }
-        StringBuilder sb = new StringBuilder();
-
-        boolean probesetTable = processedRawDataFilters.isNeedGeneId() || newCallCount;
-
-        // generate SELECT clause
-        sb.append("SELECT ");
-        boolean previousCount = false;
-        if (experimentCount) {
-            sb.append(" count(distinct ").append(MySQLAffymetrixChipDAO.TABLE_NAME).append(".")
-                    .append(AffymetrixChipDAO.Attribute.EXPERIMENT_ID.getTOFieldName()).append(") as ")
-                    .append(RawDataCountDAO.Attribute.EXP_COUNT.getTOFieldName());
-            previousCount = true;
-        }
-        if (assayCount) {
-            if(previousCount) {
-                sb.append(",");
-            }
-            sb.append(" count(");
-            if (!probesetTable) {
-                //count(*) is faster than count(columnName)
-                //(see https://stackoverflow.com/a/3003482).
-                //If the probesets were not required, then
-                //number of lines = number of bgeeAffymetrixChipId
-                //(primary key of the affymetrixChip table)
-                sb.append("*");
-            } else {
-                //If probesets are needed, we need to add DISTINCT,
-                //because relation 1-to-many to table affymetrixProbeset.
-                sb.append("distinct ").append(MySQLAffymetrixProbesetDAO.TABLE_NAME).append(".")
-                        .append(AffymetrixChipDAO.Attribute.BGEE_AFFYMETRIX_CHIP_ID.getTOFieldName());
-            }
-            sb.append(") as ")
-              .append(RawDataCountDAO.Attribute.ASSAY_COUNT.getTOFieldName());
-            previousCount = true;
-        }
-        if (newCallCount) {
-            assert probesetTable;
-            if(previousCount) {
-                sb.append(",");
-            }
-            //Here, number of lines always equal to
-            //count(distinct affymetrixProbesetId, bgeeAffymetrixChipId)
-            //(the primary key of the table that we need to count).
-            //We wouldn't need the DISTINCT.
-            //And count(*) is faster than count(columnName)
-            sb.append(" count(*) as ")
-              .append(RawDataCountDAO.Attribute.CALLS_COUNT.getTOFieldName());
-        }
-
-        // create the set of tables it is necessary to use in FROM clause even if no filter
-        // on those columns
-        Set<String> necessaryTables = new HashSet<>();
-        if (newCallCount) {
-            necessaryTables.add(MySQLAffymetrixProbesetDAO.TABLE_NAME);
-        }
-        if (experimentCount || assayCount && !newCallCount) {
-            necessaryTables.add(MySQLAffymetrixChipDAO.TABLE_NAME);
-        }
-
-        // generate FROM clause
-        RawDataFiltersToDatabaseMapping filtersToDatabaseMapping = generateFromClauseRawData(sb,
-                processedRawDataFilters, null, necessaryTables, DAODataType.AFFYMETRIX);
-
-        // generate WHERE CLAUSE
-        // usedInPropagatedCalls is only used for rna-seq data. If usedInPropagatedCalls is the only
-        // rawDataFilter not empty the query will not contain any where clause. That's why we check
-        // that any rawDataFilter variable except usedInPropagatedCalls is not empty.
-        boolean requireWhereClause = processedRawDataFilters.getRawDataFilters().stream()
-                .allMatch(item -> item.usedInPropagatedCallsIsTheOnlyPotentialNotBlank()) ? false : true;
-        if(requireWhereClause) {
-            sb.append(" WHERE ")
-            .append(generateWhereClauseRawDataFilter(processedRawDataFilters,
-                    filtersToDatabaseMapping));
-        }
-        try {
-            BgeePreparedStatement stmt = this.parameterizeQuery(sb.toString(), 
-                    processedRawDataFilters, DAODataType.AFFYMETRIX, null, null);
-            MySQLRawDataCountContainerTOResultSet resultSet = new MySQLRawDataCountContainerTOResultSet(stmt);
-            resultSet.next();
-            RawDataCountContainerTO to = resultSet.getTO();
-            resultSet.close();
-            if (callCountTO != null) {
-                return log.traceExit(new RawDataCountContainerTO(to.getExperimentCount(),
-                        to.getAssayCount(), callCountTO.getCallCount()));
-            }
-            return log.traceExit(to);
-        } catch (SQLException e) {
-            throw log.throwing(new DAOException(e));
-        }
-    }
-
-    public RawDataCountContainerTO getESTCount(Collection<DAORawDataFilter> rawDataFilters,
-            boolean assayCount, boolean callCount) {
-        log.traceEntry("{}, {},{}, {}", rawDataFilters, assayCount, callCount);
-        if (!assayCount && !callCount) {
-            throw log.throwing(new IllegalArgumentException("experimentCount, assayCount and"
-                    + " callsCount can not be all false at the same time"));
-        }
-        //If callsCount is requested along with other count, we separate that in two queries
-        //for faster results
-        boolean newCallCount = callCount;
-        RawDataCountContainerTO callCountTO = null;
-        if (callCount && assayCount) {
-            callCountTO = this.getESTCount(rawDataFilters, false, true);
-            newCallCount = false;
-        }
-        final DAOProcessedRawDataFilter<String> processedRawDataFilters =
-                new DAOProcessedRawDataFilter<>(rawDataFilters);
-        //If all filters always target some experiment IDs, there can be no results, as EST
-        //don't have experiments. Since we don't have to return a ResultSet,
-        //we don't even bother performing a query with a FALSE where clause.
-        if (processedRawDataFilters.isAlwaysExactlyExperimentId()) {
-            return log.traceExit(new RawDataCountContainerTO(null,
-                    assayCount? 0: null, callCount? 0: null));
-        }
-
-        StringBuilder sb = new StringBuilder();
-
-        boolean callTable = processedRawDataFilters.isNeedGeneId() || newCallCount;
-
-        // generate SELECT clause
-        sb.append("SELECT ");
-        boolean previousCount = false;
-        if (assayCount) {
-            sb.append(" count(");
-            if (!callTable) {
-                //count(*) is faster than count(columnName)
-                //(see https://stackoverflow.com/a/3003482).
-                //If the calls were not required, then
-                //number of lines = number of estLibraryId
-                //(primary key of the estLibrary table)
-                sb.append("*");
-            } else {
-                //If calls are needed, we need to add DISTINCT,
-                //because relation 1-to-many to table call.
-                sb.append("distinct ").append(MySQLESTDAO.TABLE_NAME).append(".")
-                        .append(ESTDAO.Attribute.EST_LIBRARY_ID.getTOFieldName());
-            }
-            sb.append(") as ")
-              .append(RawDataCountDAO.Attribute.ASSAY_COUNT.getTOFieldName());
-            previousCount = true;
-        }
-        if (newCallCount) {
-            assert callTable;
-            if(previousCount) {
-                sb.append(",");
-            }
-            //Here, number of lines always equal to
-            //count(distinct estId)
-            //(the primary key of the table that we need to count).
-            //We wouldn't need the DISTINCT.
-            //And count(*) is faster than count(columnName)
-            sb.append(" count(*) as ")
-              .append(RawDataCountDAO.Attribute.CALLS_COUNT.getTOFieldName());
-        }
-
-        // create the set of tables it is necessary to use in FROM clause even if no filter
-        // on those columns.
-        // If newCallCount then all count can be retrieved from the call table
-        Set<String> necessaryTables = new HashSet<>();
-        if (newCallCount) {
-            necessaryTables.add(MySQLESTDAO.TABLE_NAME);
-        } else {
-            assert assayCount;
-            necessaryTables.add(MySQLESTLibraryDAO.TABLE_NAME);
-        }
-
-        // generate FROM clause
-        RawDataFiltersToDatabaseMapping filtersToDatabaseMapping = generateFromClauseRawData(sb,
-                processedRawDataFilters, null, necessaryTables, DAODataType.EST);
-
-        // generate WHERE CLAUSE
-        // usedInPropagatedCalls is only used for rna-seq data. If usedInPropagatedCalls is the only
-        // rawDataFilter not empty the query will not contain any where clause. That's why we check
-        // that any rawDataFilter variable except usedInPropagatedCalls is not empty.
-        boolean requireWhereClause = processedRawDataFilters.getRawDataFilters().stream()
-                .allMatch(item -> item.usedInPropagatedCallsIsTheOnlyPotentialNotBlank()) ? false : true;
-        if(requireWhereClause) {
-            sb.append(" WHERE ")
-            .append(generateWhereClauseRawDataFilter(processedRawDataFilters,
-                    filtersToDatabaseMapping));
-        }
-        try {
-            BgeePreparedStatement stmt = this.parameterizeQuery(sb.toString(), 
-                    processedRawDataFilters, DAODataType.EST, null, null);
-            MySQLRawDataCountContainerTOResultSet resultSet = new MySQLRawDataCountContainerTOResultSet(stmt);
-            resultSet.next();
-            RawDataCountContainerTO to = resultSet.getTO();
-            resultSet.close();
-            if (callCountTO != null) {
-                return log.traceExit(new RawDataCountContainerTO(to.getExperimentCount(),
-                        to.getAssayCount(), callCountTO.getCallCount()));
-            }
-            return log.traceExit(to);
-        } catch (SQLException e) {
-            throw log.throwing(new DAOException(e));
-        }
-    }
+    private static final String STORED_COUNT_TABLE_NAME = "rawDataCount";
 
     @Override
     public RawDataCountContainerTO getInSituCount(Collection<DAORawDataFilter> rawDataFilters,
@@ -453,7 +213,7 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
                 return log.traceExit(new RawDataCountContainerTO(
                         experimentCount? 0: null,
                         assayCount? 0: null,
-                        newCallCount? 0: null,
+                        newCallCount? 0L: null,
                         libraryCount? 0: null,
                         null));
             }
@@ -572,6 +332,48 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
         }
     }
 
+    @Override
+    public RawDataCountContainerTO getStoredCount(DAODataType dataType, Integer speciesId)
+            throws IllegalArgumentException, DAOException {
+        log.traceEntry("{}, {}", dataType, speciesId);
+        if (dataType == null) {
+            throw log.throwing(new IllegalArgumentException("A data type must be provided"));
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("SELECT experimentCount AS ").append(RawDataCountDAO.Attribute.EXP_COUNT.getTOFieldName())
+          .append(", callCount AS ").append(RawDataCountDAO.Attribute.CALLS_COUNT.getTOFieldName())
+          .append(", assayCount AS ");
+        if (DAODataType.IN_SITU.equals(dataType)) {
+            //There is no library for in situ data
+            sb.append(RawDataCountDAO.Attribute.INSITU_ASSAY_COND_COUNT.getTOFieldName());
+        } else {
+            sb.append(RawDataCountDAO.Attribute.ASSAY_COUNT.getTOFieldName())
+              .append(", libraryCount AS ")
+              .append(RawDataCountDAO.Attribute.RNA_SEQ_LIBRARY_COUNT.getTOFieldName());
+        }
+        sb.append(" FROM ").append(STORED_COUNT_TABLE_NAME)
+          .append(" WHERE dataType = ? AND speciesId ").append(speciesId == null? "IS NULL": "= ?");
+
+        try {
+            BgeePreparedStatement stmt = this.getManager().getConnection().prepareStatement(sb.toString());
+            stmt.setEnumDAOField(1, dataType);
+            if (speciesId != null) {
+                stmt.setInt(2, speciesId);
+            }
+            List<RawDataCountContainerTO> tos = new MySQLRawDataCountContainerTOResultSet(stmt).getAllTOs();
+            if (tos.size() != 1) {
+                throw log.throwing(new DAOException(tos.size() + " rows instead of 1 in table "
+                        + STORED_COUNT_TABLE_NAME + " for data type " + dataType.getStringRepresentation()
+                        + " and " + (speciesId == null? "all species": "species " + speciesId)
+                        + ", the pipeline step insertRawDataCount must be run"));
+            }
+            return log.traceExit(tos.get(0));
+        } catch (SQLException e) {
+            throw log.throwing(new DAOException(e));
+        }
+    }
+
     /**
      * A {@code MySQLDAOResultSet} specific to {@code RawDataCountContainerTO}.
      *
@@ -598,8 +400,9 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
         @Override
         protected RawDataCountContainerTO getNewTO() {
             log.traceEntry();
-            Integer expCount = null, assayCount= null, callsCount = null,
+            Integer expCount = null, assayCount= null,
                     rnaSeqLibraryCount = null, insituAssayConditionCount = null;
+            Long callsCount = null;
             // Get results
             for (Entry<Integer, String> column : this.getColumnLabels().entrySet()) {
                 try {
@@ -613,7 +416,7 @@ public class MysqlRawDataCountDAO extends MySQLRawDataDAO<RawDataCountDAO.Attrib
 
                     } else if (column.getValue().equals(RawDataCountDAO.Attribute.CALLS_COUNT
                             .getTOFieldName())) {
-                        callsCount = this.getCurrentResultSet().getInt(column.getKey());
+                        callsCount = this.getCurrentResultSet().getLong(column.getKey());
 
                     } else if (column.getValue().equals(RawDataCountDAO.Attribute.RNA_SEQ_LIBRARY_COUNT
                             .getTOFieldName())) {

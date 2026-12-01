@@ -207,17 +207,17 @@ relationship: part_of ID:10 {gci_relation="BFO:0000050", gci_filler="NCBITaxon:1
 id: ID:16
 name: name cls 16
 def: "Def. cls 16" [Bgee:curator]
-comment: will test removal of redundant direct relations between ID:10 and ID:17
+comment: will test that both the direct and the indirect relations between ID:10 and ID:17 are kept
 relationship: part_of ID:10
 
 [Term]
 id: ID:17
 name: name cls 17
 def: "Def. cls 17" [Bgee:curator]
-comment: will test removal of redundant direct relations between ID:10 and ID:17
+comment: will test that both the direct and the indirect relations between ID:10 and ID:17 are kept
 relationship: part_of ID:16
-relationship: part_of ID:10 {gci_relation="BFO:0000050", gci_filler="NCBITaxon:10090"} ! the indirect relation is more inclusive, this direct relation should be removed
-relationship: part_of ID:10 {gci_relation="BFO:0000050", gci_filler="NCBITaxon:9606"} ! the indirect relation is more inclusive, this direct relation should be removed
+relationship: part_of ID:10 {gci_relation="BFO:0000050", gci_filler="NCBITaxon:10090"} ! should be kept along with the indirect relation through ID:16
+relationship: part_of ID:10 {gci_relation="BFO:0000050", gci_filler="NCBITaxon:9606"} ! should be kept along with the indirect relation through ID:16
 
 [Term]
 id: ID:18

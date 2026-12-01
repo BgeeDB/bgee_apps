@@ -21,6 +21,7 @@ import org.bgee.model.dao.api.exception.DAOException;
 import org.bgee.model.dao.api.ontologycommon.RelationDAO.RelationTO;
 import org.bgee.pipeline.TestAncestor;
 import org.bgee.pipeline.ontologycommon.OntologyUtils;
+import org.bgee.pipeline.ontologycommon.OntologyUtils.PipelineRelationTO;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.obolibrary.oboformat.parser.OBOFormatParserException;
@@ -258,114 +259,117 @@ public class InsertUberonTest extends TestAncestor {
         //comparison to expected relations will be done without taking IDs into account.
         
         //first, all reflexive relations
-        expectedRelTOs.add(new RelationTO(null, "ID:1", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:1", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:6", "ID:6", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:6", "ID:6", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:7", "ID:7", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:7", "ID:7", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:8", "ID:8", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:8", "ID:8", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:9", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:9", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:10", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:10", "ID:10", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:11", "ID:11", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:11", "ID:11", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:12", "ID:12", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:12", "ID:12", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:13", "ID:13", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:13", "ID:13", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:14", "ID:14", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:14", "ID:14", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:15", "ID:15", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:15", "ID:15", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:16", "ID:16", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:16", "ID:16", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:17", "ID:17", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:17", "ID:17", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
-        expectedRelTOs.add(new RelationTO(null, "ID:18", "ID:18", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:18", "ID:18", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.REFLEXIVE));
         //now, direct relations
-        expectedRelTOs.add(new RelationTO(null, "ID:6", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:6", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:7", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:7", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:8", "ID:7", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:8", "ID:7", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:8", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:8", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:8", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:8", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:10", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:10", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:11", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:11", "ID:10", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:12", "ID:11", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:12", "ID:11", 
                 RelationTO.RelationType.TRANSFORMATIONOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:13", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:13", "ID:10", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:14", "ID:13", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:14", "ID:13", 
                 RelationTO.RelationType.TRANSFORMATIONOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:15", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:15", "ID:10", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:16", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:16", "ID:10", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:17", "ID:16", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:17", "ID:16", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:18", "ID:12", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:18", "ID:12", 
+                RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
+        //this direct relation is kept along with the indirect relation through ID:16
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:17", "ID:10", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT));
         //now, indirect relations
         //ID:8 po ID:7 po ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:8", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:8", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
         //ID:9 po ID:8 po ID:7 po ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:7", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:7", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
         //ID:9 dvlt_from ID:8 po ID:7 po ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:7", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:7", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:9", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:9", "ID:1", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //ID:11 dvlt_from ID:10 is_a ID:1, should be discarded 
         //(no propagation of develops_from/transformation_of through is_a)
-//        expectedRelTOs.add(new RelationTO(null, "ID:11", "ID:1", 
+//        expectedRelTOs.add(new PipelineRelationTO(null, "ID:11", "ID:1", 
 //                RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //ID:12 transf_of ID:11 dvlt_from ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:12", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:12", "ID:10", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //should be discarded 
         //(no propagation of develops_from/transformation_of through is_a)
-//        expectedRelTOs.add(new RelationTO(null, "ID:12", "ID:1", 
+//        expectedRelTOs.add(new PipelineRelationTO(null, "ID:12", "ID:1", 
 //                RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //ID:13 dvlt_from ID:10 is_a ID:1, should be discarded 
         //(no propagation of develops_from/transformation_of through is_a)
-//        expectedRelTOs.add(new RelationTO(null, "ID:13", "ID:1", 
+//        expectedRelTOs.add(new PipelineRelationTO(null, "ID:13", "ID:1", 
 //                RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //ID:14 transf_of ID:13 dvlt_from ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:14", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:14", "ID:10", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //should be discarded 
         //(no propagation of develops_from/transformation_of through is_a)
-//        expectedRelTOs.add(new RelationTO(null, "ID:14", "ID:1", 
+//        expectedRelTOs.add(new PipelineRelationTO(null, "ID:14", "ID:1", 
 //                RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         //ID:15 po ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:15", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:15", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
         //ID:16 po ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:16", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:16", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
         //ID:17 po ID:16 po ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:17", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:17", "ID:10", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:17", "ID:1", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:17", "ID:1", 
                 RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT));
         //ID:18 is_a ID:12 immediate_transformation_of ID:11 develops_from ID:10 is_a ID:1
-        expectedRelTOs.add(new RelationTO(null, "ID:18", "ID:11", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:18", "ID:11", 
                 RelationTO.RelationType.TRANSFORMATIONOF, RelationTO.RelationStatus.INDIRECT));
-        expectedRelTOs.add(new RelationTO(null, "ID:18", "ID:10", 
+        expectedRelTOs.add(new PipelineRelationTO(null, "ID:18", "ID:10", 
                 RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT));
         
         
@@ -376,7 +380,7 @@ public class InsertUberonTest extends TestAncestor {
                 expectedRelTOs, relTOsArg.getValue(), false)) {
             Set<RelationTO> diffRelTos = new HashSet<RelationTO>();
             for (RelationTO relTO: (Set<RelationTO>) relTOsArg.getValue()) {
-                diffRelTos.add(new RelationTO(null, relTO.getSourceId(), relTO.getTargetId(), 
+                diffRelTos.add(new PipelineRelationTO(null, relTO.getSourceId(), relTO.getTargetId(), 
                         relTO.getRelationType(), relTO.getRelationStatus()));
             }
             Set<RelationTO> unexpectedRelTOs = new HashSet<RelationTO>(diffRelTos);
@@ -410,42 +414,42 @@ public class InsertUberonTest extends TestAncestor {
                     expectedRelTaxonConstraintTOs.add(
                             new TaxonConstraintTO(insertedRelTO.getId(), null));
                 }
-            } else if (TOComparator.areTOsEqual(insertedRelTO, new RelationTO(null, "ID:8", "ID:7", 
+            } else if (TOComparator.areTOsEqual(insertedRelTO, new PipelineRelationTO(null, "ID:8", "ID:7", 
                         RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT), false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:8", 
+                        new PipelineRelationTO(null, "ID:9", "ID:8", 
                         RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.DIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:8", 
+                        new PipelineRelationTO(null, "ID:9", "ID:8", 
                         RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.DIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:8", "ID:1", 
+                        new PipelineRelationTO(null, "ID:8", "ID:1", 
                         RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:7", 
+                        new PipelineRelationTO(null, "ID:9", "ID:7", 
                         RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:1", 
+                        new PipelineRelationTO(null, "ID:9", "ID:1", 
                         RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:7", 
+                        new PipelineRelationTO(null, "ID:9", "ID:7", 
                         RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:9", "ID:1", 
+                        new PipelineRelationTO(null, "ID:9", "ID:1", 
                         RelationTO.RelationType.ISA_PARTOF, RelationTO.RelationStatus.INDIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:14", "ID:13", 
+                        new PipelineRelationTO(null, "ID:14", "ID:13", 
                         RelationTO.RelationType.TRANSFORMATIONOF, RelationTO.RelationStatus.DIRECT), 
                         false) || 
                     TOComparator.areTOsEqual(insertedRelTO, 
-                        new RelationTO(null, "ID:14", "ID:10", 
+                        new PipelineRelationTO(null, "ID:14", "ID:10", 
                         RelationTO.RelationType.DEVELOPSFROM, RelationTO.RelationStatus.INDIRECT), 
                         false)) {
 
@@ -458,21 +462,23 @@ public class InsertUberonTest extends TestAncestor {
                         new TaxonConstraintTO(insertedRelTO.getId(), null));
             }
             
+            //TaxonConstraintTO does not implement equals, so we cannot use containsAll
             assertTrue("Missing relation taxon constraints: " + expectedRelTaxonConstraintTOs + 
                     " for RelationTO: " + insertedRelTO + " - all taxon constraints: " + 
                     relTaxonConstraintTOsArg.getValue(), 
-                    relTaxonConstraintTOsArg.getValue().containsAll(
-                            expectedRelTaxonConstraintTOs));
+                    expectedRelTaxonConstraintTOs.stream().allMatch(expectedTO -> 
+                        ((Set<TaxonConstraintTO>) relTaxonConstraintTOsArg.getValue()).stream()
+                        .anyMatch(to -> TOComparator.areTOsEqual(to, expectedTO))));
             
         }
         assertEquals("Incorrect relation taxon constraints generated: " + 
-                relTaxonConstraintTOsArg, 41, relTaxonConstraintTOsArg.getValue().size());
+                relTaxonConstraintTOsArg, 42, relTaxonConstraintTOsArg.getValue().size());
         assertEquals("Incorrect relation taxon constraints generated: " + 
                 relTaxonConstraintTOsArg, 13, allSpeciesReflexiveTaxonConstraints);
         assertEquals("Incorrect relation taxon constraints generated: " + 
                 relTaxonConstraintTOsArg, 1, restrainedReflexiveTaxonConstraints);
         assertEquals("Incorrect relation taxon constraints generated: " + 
-                relTaxonConstraintTOsArg, 17, allSpeciesOtherTaxonConstraints);
+                relTaxonConstraintTOsArg, 18, allSpeciesOtherTaxonConstraints);
         assertEquals("Incorrect relation taxon constraints generated: " + 
                 relTaxonConstraintTOsArg, 10, restrainedOtherTaxonConstraints);
     }

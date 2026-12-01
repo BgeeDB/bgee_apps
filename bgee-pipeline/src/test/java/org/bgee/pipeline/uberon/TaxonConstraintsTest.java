@@ -36,7 +36,7 @@ import org.obolibrary.oboformat.parser.OBOFormatParserException;
 import org.semanticweb.owlapi.model.OWLOntologyCreationException;
 import org.semanticweb.owlapi.model.OWLOntologyStorageException;
 import org.semanticweb.owlapi.model.UnknownOWLOntologyException;
-import org.supercsv.cellprocessor.ParseBool;
+import org.supercsv.cellprocessor.Optional;
 import org.supercsv.cellprocessor.constraint.NotNull;
 import org.supercsv.cellprocessor.constraint.UniqueHashCode;
 import org.supercsv.cellprocessor.ift.CellProcessor;
@@ -492,9 +492,10 @@ public class TaxonConstraintsTest extends TestAncestor {
             assertEquals("Incorrect OWLCLasses contained in intermediate ontology, "
                     + "contained classes: " + wrapper.getAllRealOWLClasses(), 
                     expectedClassIds.size() + TAXONIDS.size() 
-                    //+1 because there is an additional taxon in the taxonomy ontology 
-                    //for which we don't want to generate constraints (NCBITaxon:100)
-                    + 1, 
+                    //+2 because there are two additional taxa in the taxonomy ontology
+                    //for which we don't want to generate constraints
+                    //(the root NCBITaxon:1, and NCBITaxon:100)
+                    + 2,
                     wrapper.getAllRealOWLClasses().size());
             for (String classId: expectedClassIds) {
                 assertNotNull("Missing class " + classId, 
@@ -525,13 +526,19 @@ public class TaxonConstraintsTest extends TestAncestor {
         try (ICsvMapReader mapReader = new CsvMapReader(
                 new FileReader(outputTSV), Utils.TSVCOMMENTED)) {
             String[] headers = mapReader.getHeader(true); 
+            assertEquals("Incorrect header", Arrays.asList(
+                    TaxonConstraints.UBERON_ID_COLUMN_NAME, TaxonConstraints.UBERON_NAME_COLUMN_NAME,
+                    TaxonConstraints.WITH_CONSTRAINTS_ID, TaxonConstraints.WITH_CONSTRAINTS_NAME,
+                    TaxonConstraints.WITHOUT_CONSTRAINTS_ID, TaxonConstraints.WITHOUT_CONSTRAINTS_NAME,
+                    TaxonConstraints.COMMENTS), Arrays.asList(headers));
             final CellProcessor[] processors = new CellProcessor[] {
                     new NotNull(new UniqueHashCode()), 
                     new NotNull(), 
-                    new NotNull(new ParseBool("t", "f")), 
-                    new NotNull(new ParseBool("t", "f")), 
-                    new NotNull(new ParseBool("t", "f")), 
-                    new NotNull(new ParseBool("t", "f"))};
+                    new Optional(),
+                    new Optional(),
+                    new Optional(),
+                    new Optional(),
+                    new Optional()};
 
             Map<String, Object> taxonConstraintMap;
             int i = 0;
@@ -620,52 +627,46 @@ public class TaxonConstraintsTest extends TestAncestor {
                     throw log.throwing(new AssertionError("Unrecognized class ID: " + uberonId));
                 }
                 
-                boolean taxon8ExpectedValue = true;
-                boolean taxon13ExpectedValue = true;
-                boolean taxon14ExpectedValue = true;
-                boolean taxon15ExpectedValue = true;
+                //The taxa are grouped under an ancestor when a term exists, or does not exist,
+                //in all its species: a term existing in all species only has the root (NCBITaxon:1).
+                //Only the taxa where the term exists are provided, unless there are fewer taxa
+                //where it does not exist, or it does not exist in any taxon.
+                String expectedOnlyInIds = "1";
+                String expectedOnlyInNames = "root";
+                String expectedNeverInIds = null;
+                String expectedNeverInNames = null;
                 if (uberonId.equals("U:22") || uberonId.equals("U:23") || uberonId.equals("U:24")) {
-                    taxon8ExpectedValue = false;
+                    //exists in taxa 13, 14, 15
+                    expectedOnlyInIds = null;
+                    expectedOnlyInNames = null;
+                    expectedNeverInIds = "8";
+                    expectedNeverInNames = "coelocanth";
                     
-                } else if (uberonId.equals("S:12")) {
-                    taxon13ExpectedValue = false;
-                    taxon14ExpectedValue = false;
+                } else if (uberonId.equals("S:12") || uberonId.equals("S:9") ||
+                        uberonId.equals("S:998")) {
+                    expectedOnlyInIds = "8, 15";
+                    expectedOnlyInNames = "coelocanth, whatever";
                     
                 } else if (uberonId.equals("U:25") || uberonId.equals("U:26")) {
-                    taxon8ExpectedValue = false;
-                    taxon15ExpectedValue = false;
-                    
-                } else if (uberonId.equals("S:9") || uberonId.equals("FAKE:2")) {
-                    taxon13ExpectedValue = false;
-                    taxon14ExpectedValue = false;
-                    taxon15ExpectedValue = false;
-                    
-                } else if (uberonId.equals("S:998") || uberonId.equals("S:999")) {
-                    taxon14ExpectedValue = false;
-                    taxon15ExpectedValue = false;
-                    
-                } else if (uberonId.equals("S:1000")) {
-                    taxon15ExpectedValue = false;
+                    expectedOnlyInIds = "13, 14";
+                    expectedOnlyInNames = "fly, fly_subspecies";
                     
                 } else if (uberonId.equals("U:100")) {
-                    taxon8ExpectedValue = false;
-                    taxon13ExpectedValue = false;
-                    taxon14ExpectedValue = false;
-                    taxon15ExpectedValue = false;
+                    //does not exist in any taxon
+                    expectedOnlyInIds = null;
+                    expectedOnlyInNames = null;
+                    expectedNeverInIds = "1";
+                    expectedNeverInNames = "root";
                     
                 } 
-                assertEquals("Incorrect value for Uberon ID " + uberonId + 
-                        " and taxon 8", taxon8ExpectedValue, 
-                        taxonConstraintMap.get(headers[2]));
-                assertEquals("Incorrect value for Uberon ID " + uberonId + 
-                        " and taxon 13", taxon13ExpectedValue, 
-                        taxonConstraintMap.get(headers[3]));
-                assertEquals("Incorrect value for Uberon ID " + uberonId + 
-                        " and taxon 14", taxon14ExpectedValue, 
-                        taxonConstraintMap.get(headers[4]));
-                assertEquals("Incorrect value for Uberon ID " + uberonId + 
-                        " and taxon 15", taxon15ExpectedValue, 
-                        taxonConstraintMap.get(headers[5]));
+                assertEquals("Incorrect values for Uberon ID " + uberonId,
+                        Arrays.asList(expectedOnlyInIds, expectedOnlyInNames,
+                                expectedNeverInIds, expectedNeverInNames, null),
+                        Arrays.asList(taxonConstraintMap.get(headers[2]),
+                                taxonConstraintMap.get(headers[3]),
+                                taxonConstraintMap.get(headers[4]),
+                                taxonConstraintMap.get(headers[5]),
+                                taxonConstraintMap.get(headers[6])));
             }
             assertEquals("Incorrect number of lines in TSV output", 26, i);
         }

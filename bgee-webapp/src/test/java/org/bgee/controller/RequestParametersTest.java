@@ -8,19 +8,26 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bgee.controller.exception.MultipleValuesNotAllowedException;
+import org.bgee.controller.exception.PageNotFoundException;
 import org.bgee.controller.exception.RequestParametersNotFoundException;
 import org.bgee.controller.exception.RequestParametersNotStorableException;
 import org.bgee.controller.exception.RequestSizeExceededException;
@@ -101,7 +108,7 @@ public class RequestParametersTest extends TestAncestor {
                 BgeeProperties.REQUEST_PARAMETERS_STORAGE_DIRECTORY_KEY,
                 System.getProperty("java.io.tmpdir"));
         System.getProperties().setProperty(
-                BgeeProperties.URL_MAX_LENGTH_KEY, "120");
+                BgeeProperties.URL_MAX_LENGTH_KEY, "100");
 
         testURLParameters = new TestURLParameters();    
 
@@ -128,14 +135,17 @@ public class RequestParametersTest extends TestAncestor {
      */
     @Before
     public void loadMockRequest() throws RequestParametersNotFoundException,
-    RequestParametersNotStorableException, MultipleValuesNotAllowedException, InvalidFormatException{
+    RequestParametersNotStorableException, MultipleValuesNotAllowedException, InvalidFormatException,
+    PageNotFoundException {
 
         BgeeHttpServletRequest mockHttpServletRequest = mock(BgeeHttpServletRequest.class);
         
         Properties props = new Properties();
         props.setProperty(BgeeProperties.REQUEST_PARAMETERS_STORAGE_DIRECTORY_KEY,
                 System.getProperty("java.io.tmpdir"));
-        props.setProperty(BgeeProperties.URL_MAX_LENGTH_KEY, "120");
+        //Only the storable parameters are considered: 72 characters at first, 118 once
+        //addParamsToExceedThreshold added its values
+        props.setProperty(BgeeProperties.URL_MAX_LENGTH_KEY, "100");
         //in order to test that generated URLs include the Bgee root directory
         props.setProperty(BgeeProperties.BGEE_ROOT_DIRECTORY_KEY, TEST_ROOT_DIR);
         props.setProperty(BgeeProperties.BGEE_STABLE_ROOT_DIRECTORY_KEY, TEST_STABLE_ROOT_DIR);
@@ -188,10 +198,8 @@ public class RequestParametersTest extends TestAncestor {
         Map<String, String[]> parameterMap3 = new HashMap<>();
         parameterMap3.put("test_string", new String[]{"string1"});
         parameterMap3.put("test_list", new String[]{"s1", "s2"});
-        parameterMap3.put("test_boolean", new String[]{"false","true"}); //false values on purpose 
-                                                                         //they will be read thx to the key
-        parameterMap3.put("test_integer", new String[]{"9999","9999"});  //false values on purpose 
-                                                                         //they will be read thx to the key
+        //The storable parameters are read from the key: values provided in the URL would
+        //override them (see shouldOverrideTheStoredParametersWithThoseOfTheURL)
         parameterMap3.put("data", new String[]{this.generatedKey});
         when(mockHttpServletRequest.getParameterMap())
         .thenReturn(parameterMap3);
@@ -202,6 +210,28 @@ public class RequestParametersTest extends TestAncestor {
         log.info("provided key generated: {}", this.requestParametersHavingAKey.getDataKey());
     }
     
+    /**
+     * Test that the values of the parameters provided in the URL override those stored
+     * with the key, the other stored parameters being still read from the key.
+     */
+    @Test
+    public void shouldOverrideTheStoredParametersWithThoseOfTheURL()
+            throws RequestParametersNotFoundException, MultipleValuesNotAllowedException,
+            InvalidFormatException, PageNotFoundException {
+        BgeeHttpServletRequest request = mock(BgeeHttpServletRequest.class);
+        Map<String, String[]> parameterMap = new HashMap<>();
+        parameterMap.put("test_integer", new String[]{"9999"});
+        parameterMap.put("data", new String[]{this.generatedKey});
+        when(request.getParameterMap()).thenReturn(parameterMap);
+        RequestParameters rp = new RequestParameters(request, testURLParameters,
+                BgeeProperties.getBgeeProperties(), true, "&");
+
+        assertEquals("The value of the URL should override the stored ones", Arrays.asList(9999),
+                rp.getValues(testURLParameters.getParamTestInteger()));
+        assertEquals("The values absent from the URL should be read from the key",
+                Arrays.asList(true, false), rp.getValues(testURLParameters.getParamTestBoolean()));
+    }
+
     /**
      * Add some parameters to a {@code RequestParameters} object instantiated from 
      * {@link #mockHttpServletRequest} in order to exceed the URL length threshold, 
@@ -263,7 +293,7 @@ public class RequestParametersTest extends TestAncestor {
                 + "false",this.requestParametersWithNoKey.getRequestURL("+"));
 
         // Add a parameter value to exceed the threshold over which a key is used
-        // (120 for this test, see method loadMockRequest()),
+        // (100 for this test, see method loadMockRequest()),
         // and check that indeed, a key is present after a new call of 
         // getRequestURL(), with still test_string written because
         // it is non storable
@@ -345,7 +375,7 @@ public class RequestParametersTest extends TestAncestor {
                         + "&test_integer=1234&test_integer=2345" + RequestParameters.JS_HASH_SEPARATOR
                         + "test_string=string1&test_boolean=true&test_boolean=false",
                 this.requestParametersWithNoKey.getRequestURL(
-                        params, false));
+                        "&", params, false, true));
 
 
         //if we provide an empty Collection, we should be able to get either 
@@ -416,7 +446,7 @@ public class RequestParametersTest extends TestAncestor {
         
 
         // Add a parameter value to exceed the threshold over which a key is used
-        // (120 for this test, see method loadMockRequest()),
+        // (100 for this test, see method loadMockRequest()),
         // and check that indeed, a key is present after a new call of 
         // getRequestURL(), with still test_string written because
         // it is non storable, and with parameters attributed to search or hash part
@@ -481,7 +511,7 @@ public class RequestParametersTest extends TestAncestor {
                 this.requestParametersWithNoKey.getRequestURL("+"));
         
        // Add a parameter value to exceed the threshold over which a key is used
-        // (120 for this test, see method loadMockRequest()),
+        // (100 for this test, see method loadMockRequest()),
         // and check that indeed, a key is present after a new call of 
         // getRequestURL(), with still test_string written because
         // it is non storable
@@ -754,7 +784,7 @@ public class RequestParametersTest extends TestAncestor {
     @SuppressWarnings("unused")
     @Test (expected=MultipleValuesNotAllowedException.class)
     public void testLoadTooMuchValue() throws RequestParametersNotFoundException,
-    MultipleValuesNotAllowedException, InvalidFormatException{
+    MultipleValuesNotAllowedException, InvalidFormatException, PageNotFoundException {
 
         BgeeHttpServletRequest mockHttpServletRequest = mock(BgeeHttpServletRequest.class);
         //for testLoadTooMuchValue
@@ -778,7 +808,7 @@ public class RequestParametersTest extends TestAncestor {
     @SuppressWarnings("unused")
     @Test
     public void testLoadWrongFormatValue() throws MultipleValuesNotAllowedException, 
-    RequestParametersNotFoundException {
+    RequestParametersNotFoundException, PageNotFoundException {
 
         BgeeHttpServletRequest mockHttpServletRequest = mock(BgeeHttpServletRequest.class);
         //for testLoadWrongFormatValue
@@ -822,7 +852,7 @@ public class RequestParametersTest extends TestAncestor {
     @SuppressWarnings("unused")
     @Test
     public void testLoadCorrectFormatValue() throws MultipleValuesNotAllowedException, 
-    RequestParametersNotFoundException {
+    RequestParametersNotFoundException, PageNotFoundException {
 
         BgeeHttpServletRequest mockHttpServletRequest = mock(BgeeHttpServletRequest.class);
         Map<String, String[]> parameterMap5 = new HashMap<>();
@@ -868,8 +898,10 @@ public class RequestParametersTest extends TestAncestor {
     @Test
     public void testTooLongRequest() {
 
+        //"action=add_12_chars" fits in the 30 characters allowed,
+        //"page=request_too_long_throw&action=add_12_chars" does not
         RequestParameters rq = new RequestParameters(testURLParameters, mock(BgeeProperties.class),
-                true, "&", "UTF-8", 15);
+                true, "&", "UTF-8", 30);
 
         rq.addValue(testURLParameters.getParamAction(), "add_12_chars");
         try {
@@ -927,4 +959,125 @@ public class RequestParametersTest extends TestAncestor {
         }
     }
 
+    /**
+     * Test that the data types removed from Bgee are removed from the requested data types,
+     * provided as several values or as separated values, whatever their case, the other
+     * data types being kept.
+     */
+    @Test
+    public void shouldRemoveTheDataTypesRemovedFromBgee() throws Exception {
+        URLParameters urlParameters = new URLParameters();
+
+        RequestParameters rp = new RequestParameters(new BgeeHttpServletRequest(
+                "data_type=RNA_SEQ&data_type=SC_RNA_SEQ&data_type=AFFYMETRIX"
+                + "&data_type=IN_SITU&data_type=EST", "UTF-8"),
+                urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+        assertEquals("The data types removed from Bgee should have been removed",
+                Arrays.asList("RNA_SEQ", "SC_RNA_SEQ", "IN_SITU"),
+                rp.getValues(urlParameters.getParamDataType()));
+
+        rp = new RequestParameters(new BgeeHttpServletRequest(
+                "data_type=affymetrix,RNA_SEQ", "UTF-8"),
+                urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+        assertEquals("The separated data types removed from Bgee should have been removed",
+                Arrays.asList("RNA_SEQ"), rp.getValues(urlParameters.getParamDataType()));
+
+        rp = new RequestParameters(new BgeeHttpServletRequest("data_type=all", "UTF-8"),
+                urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+        assertEquals("The value requesting all data types should have been kept",
+                Arrays.asList("all"), rp.getValues(urlParameters.getParamDataType()));
+    }
+
+    /**
+     * Test that a {@code PageNotFoundException} is thrown when only data types removed
+     * from Bgee are requested.
+     */
+    @Test
+    public void shouldNotFindPageWhenOnlyRemovedDataTypesRequested() throws Exception {
+        for (String queryString: Arrays.asList("data_type=AFFYMETRIX",
+                "data_type=AFFYMETRIX&data_type=est", "data_type=EST,AFFYMETRIX")) {
+            try {
+                new RequestParameters(new BgeeHttpServletRequest(queryString, "UTF-8"),
+                        new URLParameters(), BgeeProperties.getBgeeProperties(), true, "&");
+                fail("A PageNotFoundException should have been thrown for " + queryString);
+            } catch (PageNotFoundException e) {
+                //test passed
+            }
+        }
+    }
+
+    /**
+     * Test that the data types removed from Bgee are removed from parameters stored
+     * under a data key, the stored parameters being left untouched, and the remaining
+     * parameters leading to the key of a request for the remaining data types.
+     */
+    @Test
+    public void shouldRemoveTheRemovedDataTypesOfStoredParameters() throws Exception {
+        URLParameters urlParameters = new URLParameters();
+        String storageDir = BgeeProperties.getBgeeProperties().getRequestParametersStorageDirectory();
+        String storedQuery = "data_type=RNA_SEQ&data_type=AFFYMETRIX&data_type=EST";
+        String storedKey = DigestUtils.sha1Hex(storedQuery.toLowerCase(Locale.ENGLISH));
+        Path storedFile = Paths.get(storageDir + storedKey);
+        Files.write(storedFile, storedQuery.getBytes(StandardCharsets.UTF_8));
+        String newKey = null;
+        try {
+            RequestParameters rp = new RequestParameters(new BgeeHttpServletRequest(
+                    "data=" + storedKey, "UTF-8"),
+                    urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+            assertEquals("The data types removed from Bgee should have been removed",
+                    Arrays.asList("RNA_SEQ"), rp.getValues(urlParameters.getParamDataType()));
+
+            rp.getRequestURL();
+            newKey = rp.getDataKey();
+            RequestParameters expectedRp = new RequestParameters(new BgeeHttpServletRequest(
+                    "data_type=RNA_SEQ", "UTF-8"),
+                    urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+            expectedRp.generateKeyAndStore();
+            assertEquals("The stored parameters should lead to the key of the remaining data types",
+                    expectedRp.getDataKey(), newKey);
+            assertEquals("The stored parameters should have been left untouched", storedQuery,
+                    new String(Files.readAllBytes(storedFile), StandardCharsets.UTF_8));
+        } finally {
+            Files.deleteIfExists(storedFile);
+            if (newKey != null) {
+                Files.deleteIfExists(Paths.get(storageDir + newKey));
+            }
+        }
+    }
+
+    /**
+     * Test that the data types of stored parameters are retrieved whether they are stored
+     * as several values, joined in one value, or both, and that they all lead to the same key.
+     */
+    @Test
+    public void shouldLoadStoredDataTypesWhateverTheirFormat() throws Exception {
+        URLParameters urlParameters = new URLParameters();
+        String storageDir = BgeeProperties.getBgeeProperties().getRequestParametersStorageDirectory();
+        String expectedQuery = "data_type=RNA_SEQ&data_type=SC_RNA_SEQ&data_type=IN_SITU";
+        String expectedKey = DigestUtils.sha1Hex(expectedQuery.toLowerCase(Locale.ENGLISH));
+
+        for (String storedQuery: Arrays.asList(expectedQuery,
+                "data_type=RNA_SEQ%0D%0ASC_RNA_SEQ%0D%0AIN_SITU",
+                "data_type=RNA_SEQ%0D%0ASC_RNA_SEQ&data_type=IN_SITU",
+                "data_type=RNA_SEQ%2CSC_RNA_SEQ%2CIN_SITU",
+                "data_type=RNA_SEQ%20SC_RNA_SEQ%20IN_SITU",
+                "data_type=RNA_SEQ%0D%0AAFFYMETRIX%0D%0ASC_RNA_SEQ&data_type=EST&data_type=IN_SITU")) {
+            String storedKey = DigestUtils.sha1Hex(storedQuery.toLowerCase(Locale.ENGLISH));
+            Path storedFile = Paths.get(storageDir + storedKey);
+            Files.write(storedFile, storedQuery.getBytes(StandardCharsets.UTF_8));
+            try {
+                RequestParameters rp = new RequestParameters(new BgeeHttpServletRequest(
+                        "data=" + storedKey, "UTF-8"),
+                        urlParameters, BgeeProperties.getBgeeProperties(), true, "&");
+                assertEquals("Incorrect data types for " + storedQuery,
+                        Arrays.asList("RNA_SEQ", "SC_RNA_SEQ", "IN_SITU"),
+                        rp.getValues(urlParameters.getParamDataType()));
+                rp.getRequestURL();
+                assertEquals("Incorrect key for " + storedQuery, expectedKey, rp.getDataKey());
+            } finally {
+                Files.deleteIfExists(storedFile);
+                Files.deleteIfExists(Paths.get(storageDir + expectedKey));
+            }
+        }
+    }
 }

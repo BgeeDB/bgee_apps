@@ -39,6 +39,13 @@ implements RNASeqResultAnnotatedSampleDAO {
     private final static Logger log = 
             LogManager.getLogger(MySQLRNASeqResultAnnotatedSampleDAO.class.getName());
     public final static String TABLE_NAME = "rnaSeqLibraryAnnotatedSampleGeneResult";
+    /**
+     * A {@code String} that is the hint allowing MySQL to find the samples through the primary key
+     * when there are many sample IDs. Above the default limit of 8MB (about 33,500 IDs),
+     * MySQL reads the table from its beginning. 64MB are enough for about 255,000 IDs.
+     */
+    private final static String RANGE_OPTIMIZER_HINT =
+            "/*+ SET_VAR(range_optimizer_max_mem_size=67108864) */ ";
 
     /**
      * Constructor providing the {@code MySQLDAOManager} that this {@code MySQLDAO} 
@@ -119,6 +126,8 @@ implements RNASeqResultAnnotatedSampleDAO {
         // generate SELECT
         sb.append(generateSelectClauseRawDataFilters(processedFilters, TABLE_NAME,
                 getColToAttributesMap(RNASeqResultAnnotatedSampleDAO.Attribute.class), true, clonedAttrs));
+        //A hint is considered only if it directly follows the SELECT keyword
+        sb.insert("SELECT ".length(), RANGE_OPTIMIZER_HINT);
 
         // generate FROM
         RawDataFiltersToDatabaseMapping filtersToDatabaseMapping = generateFromClauseRawData(sb,

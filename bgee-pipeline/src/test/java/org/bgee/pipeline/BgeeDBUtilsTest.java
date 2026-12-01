@@ -83,7 +83,7 @@ public class BgeeDBUtilsTest extends TestAncestor {
             
             assertEquals("Incorrect speciesIDs retrieved", Arrays.asList(21, 11, 30), 
                     BgeeDBUtils.getSpeciesIdsFromDb(mockManager.getSpeciesDAO()));
-            verify(mockManager.getSpeciesDAO()).setAttributes(SpeciesDAO.Attribute.ID);
+            verify(mockManager.mockSpeciesDAO).getAllSpecies(EnumSet.of(SpeciesDAO.Attribute.ID));
             verify(mockSpeciesResultSet).close();
         }
     }

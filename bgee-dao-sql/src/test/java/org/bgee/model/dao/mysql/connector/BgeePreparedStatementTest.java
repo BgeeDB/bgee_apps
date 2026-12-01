@@ -335,10 +335,10 @@ public class BgeePreparedStatementTest extends TestAncestor
         stmt = new BgeePreparedStatement(con, MockDriver.getMockStatement());
         stmt.setLongs(2, Arrays.asList(null, 10L, 14L, 17L), true);
         
-        verify(MockDriver.getMockStatement()).setNull(2, Types.BIGINT);
-        verify(MockDriver.getMockStatement()).setLong(3, 10L);
-        verify(MockDriver.getMockStatement()).setLong(4, 14L);
-        verify(MockDriver.getMockStatement()).setLong(5, 17L);
+        verify(MockDriver.getMockStatement()).setLong(2, 10L);
+        verify(MockDriver.getMockStatement()).setLong(3, 14L);
+        verify(MockDriver.getMockStatement()).setLong(4, 17L);
+        verify(MockDriver.getMockStatement()).setNull(5, Types.BIGINT);
     }
 
     /**

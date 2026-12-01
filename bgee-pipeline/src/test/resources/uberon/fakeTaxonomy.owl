@@ -29,16 +29,24 @@
     </owl:ObjectProperty>
 
 
+    <!-- http://purl.obolibrary.org/obo/NCBITaxon_1 -->
+
+    <owl:Class rdf:about="http://purl.obolibrary.org/obo/NCBITaxon_1">
+        <rdfs:label rdf:datatype="http://www.w3.org/2001/XMLSchema#string">root</rdfs:label>
+    </owl:Class>
+
     <!-- http://purl.obolibrary.org/obo/NCBITaxon_8 -->
 
     <owl:Class rdf:about="http://purl.obolibrary.org/obo/NCBITaxon_8">
         <rdfs:label rdf:datatype="http://www.w3.org/2001/XMLSchema#string">coelocanth</rdfs:label>
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_1"/>
     </owl:Class>
     
     <!-- http://purl.obolibrary.org/obo/NCBITaxon_13 -->
 
     <owl:Class rdf:about="http://purl.obolibrary.org/obo/NCBITaxon_13">
         <rdfs:label rdf:datatype="http://www.w3.org/2001/XMLSchema#string">fly</rdfs:label>
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_1"/>
     </owl:Class>
     
     <!-- http://purl.obolibrary.org/obo/NCBITaxon_14 -->
@@ -52,12 +60,14 @@
 
     <owl:Class rdf:about="http://purl.obolibrary.org/obo/NCBITaxon_15">
         <rdfs:label rdf:datatype="http://www.w3.org/2001/XMLSchema#string">whatever</rdfs:label>
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_1"/>
     </owl:Class>
     
     <!-- http://purl.obolibrary.org/obo/NCBITaxon_100 -->
 
     <owl:Class rdf:about="http://purl.obolibrary.org/obo/NCBITaxon_100">
         <rdfs:label rdf:datatype="http://www.w3.org/2001/XMLSchema#string">whatever2</rdfs:label>
+        <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/NCBITaxon_1"/>
     </owl:Class>
 
     

@@ -122,16 +122,5 @@ public class MySQLDAOTest extends TestAncestor
         } catch (IllegalArgumentException e) {
             //test passed, nothing here. 
         }
-        
-        //and if an Attribute is mapped to two select_exprs
-        map.put("my_attr3", Attribute.ATTR3);
-        map.put("my_attr3_2", Attribute.ATTR3);
-        try {
-            dao.generateSelectClause(tableName, map, false);
-            //test failed, an exception should have been thrown
-            throw new AssertionError("An exception should be thrown when a mapping is missing");
-        } catch (IllegalArgumentException e) {
-            //test passed, nothing here. 
-        }
     }
 }

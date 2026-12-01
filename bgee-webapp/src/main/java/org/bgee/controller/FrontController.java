@@ -421,39 +421,42 @@ public class FrontController extends HttpServlet {
     public void initializeCaches() {
         log.traceEntry();
 
-     // --- Add condition graph cache initialization here ---
-        ConditionGraphCacheService cacheManager = new ConditionGraphCacheService(serviceFactoryProvider.get());
+        //Closed once the caches are initialized, otherwise the connection to the database
+        //opened by this thread would stay open
+        try (ServiceFactory serviceFactory = this.serviceFactoryProvider.get()) {
+            // --- Add condition graph cache initialization here ---
+            ConditionGraphCacheService cacheManager = new ConditionGraphCacheService(serviceFactory);
 
-        // Fetch all species IDs from DB
-        List<Integer> speciesIds = this.serviceFactoryProvider.get().getSpeciesService()
-                .loadSpeciesByIds(null, false).stream()
-                .map(s -> s.getId()).collect(Collectors.toList());
+            // Fetch all species IDs from DB
+            List<Integer> speciesIds = serviceFactory.getSpeciesService()
+                    .loadSpeciesByIds(null, false).stream()
+                    .map(s -> s.getId()).collect(Collectors.toList());
 
-        log.info("Loading condition graph cache for {} species...", speciesIds.size());
-        cacheManager.loadAllSpeciesGraphs(speciesIds);
-        log.info("ConditionGraphCache successfully initialized.");
+            log.info("Loading condition graph cache for {} species...", speciesIds.size());
+            cacheManager.loadAllSpeciesGraphs(speciesIds);
+            log.info("ConditionGraphCache successfully initialized.");
 
-        //Generated once the condition graph cache is loaded, as the propagation relies on it.
-        //This is long, but it runs in the initialization thread started by the context listener,
-        //so the server itself does not wait for it. A failure here must not be seen as a failure
-        //of the cache initialization above: only topAnat is affected.
-        //Only when requested by the property org.bgee.webapp.generateTopAnatCallFiles:
-        //the files are normally produced by the pipeline.
-        log.info("Generating the missing topAnat call files: {}",
-                this.prop.isGenerateTopAnatCallFilesOnStartup());
-        if (this.prop.isGenerateTopAnatCallFilesOnStartup()) {
-            try {
-                new TopAnatService(this.serviceFactoryProvider.get(),
-                        this.serviceFactoryProvider)
-                .generateFilesIfMissing(speciesIds, this.prop.getTopAnatResultsWritingDirectory(),
-                        //One gene batch at a time: the files are normally produced by the pipeline,
-                        //this only fills a gap and must not take every core of the server. The
-                        //propagation of a batch would otherwise run in the ForkJoinPool common to
-                        //the whole JVM, for hours.
-                        1);
-            } catch (Exception e) {
-                log.error("Could not generate the topAnat call files, topAnat analyses will not run");
-                log.catching(e);
+            //Generated once the condition graph cache is loaded, as the propagation relies on it.
+            //This is long, but it runs in the initialization thread started by the context listener,
+            //so the server itself does not wait for it. A failure here must not be seen as a failure
+            //of the cache initialization above: only topAnat is affected.
+            //Only when requested by the property org.bgee.webapp.generateTopAnatCallFiles:
+            //the files are normally produced by the pipeline.
+            log.info("Generating the missing topAnat call files: {}",
+                    this.prop.isGenerateTopAnatCallFilesOnStartup());
+            if (this.prop.isGenerateTopAnatCallFilesOnStartup()) {
+                try {
+                    new TopAnatService(serviceFactory, this.serviceFactoryProvider)
+                    .generateFilesIfMissing(speciesIds, this.prop.getTopAnatResultsWritingDirectory(),
+                            //One gene batch at a time: the files are normally produced by the pipeline,
+                            //this only fills a gap and must not take every core of the server. The
+                            //propagation of a batch would otherwise run in the ForkJoinPool common to
+                            //the whole JVM, for hours.
+                            1);
+                } catch (Exception e) {
+                    log.error("Could not generate the topAnat call files, topAnat analyses will not run");
+                    log.catching(e);
+                }
             }
         }
 
